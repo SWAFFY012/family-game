@@ -1,0 +1,1125 @@
+import { accessories } from "./wardrobe.ts";
+export type Hero = {
+  name: string;
+  role: string;
+  hair: string;
+  skin: string;
+  coat: string;
+  style: string;
+};
+export const months =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
+const english = months.slice();
+const turkish =
+  "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(
+    " ",
+  );
+let locale = "en",
+  homeSeason = 0;
+export function setLocale(tr: boolean) {
+  locale = tr ? "tr" : "en";
+  months.splice(0, 12, ...(tr ? turkish : english));
+}
+export function setSeason(index: number) {
+  homeSeason = index;
+}
+
+// Columns, least significant bit at the top. Accents extend outside the seven rows.
+const letters: Record<string, number[]> = {
+  A: [126, 9, 9, 9, 126],
+  B: [127, 73, 73, 73, 54],
+  C: [62, 65, 65, 65, 34],
+  D: [127, 65, 65, 34, 28],
+  E: [127, 73, 73, 73, 65],
+  F: [127, 9, 9, 9, 1],
+  G: [62, 65, 73, 73, 122],
+  H: [127, 8, 8, 8, 127],
+  I: [65, 65, 127, 65, 65],
+  J: [32, 64, 65, 63, 1],
+  K: [127, 8, 20, 34, 65],
+  L: [127, 64, 64, 64, 64],
+  M: [127, 2, 12, 2, 127],
+  N: [127, 4, 8, 16, 127],
+  O: [62, 65, 65, 65, 62],
+  P: [127, 9, 9, 9, 6],
+  R: [127, 9, 25, 41, 70],
+  S: [38, 73, 73, 73, 50],
+  T: [1, 1, 127, 1, 1],
+  U: [63, 64, 64, 64, 63],
+  V: [31, 32, 64, 32, 31],
+  Y: [7, 8, 112, 8, 7],
+  Z: [97, 81, 73, 69, 67],
+};
+function label(i: number, x: number, y: number) {
+  const word = months[i].toLocaleUpperCase(locale);
+  let left = x - word.length * 3 + 1;
+  for (const ch of word) {
+    const letter = ch.normalize("NFD")[0];
+    letters[letter].forEach((bits, j) => {
+      for (let k = 0; k < 7; k++)
+        if (bits & (1 << k)) r(left + j, y + k, 1, 1, ink);
+    });
+    if (ch === "İ") r(left + 2, y - 2, 1, 1, ink);
+    if (ch === "Ü" || ch === "Ğ") {
+      for (const j of [1, 3]) r(left + j, y - 2, 1, 1, ink);
+      if (ch === "Ğ") r(left + 2, y - 1, 1, 1, ink);
+    }
+    if (ch === "Ş") {
+      r(left + 2, y + 7, 1, 1, ink);
+      r(left + 1, y + 8, 2, 1, ink);
+    }
+    left += 6;
+  }
+}
+const canvas = document.querySelector("canvas")!;
+let c = canvas.getContext("2d")!;
+let w = 0,
+  h = 0,
+  t = 0,
+  seed = 1;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function r(x: number, y: number, a: number, b: number, color: string) {
+  c.fillStyle = color;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b));
+}
+function glow(x: number, y: number, size: number, color = "#ffad51") {
+  let g = c.createRadialGradient(x, y, 0, x, y, size);
+  g.addColorStop(0, color + "99");
+  g.addColorStop(1, color + "00");
+  c.fillStyle = g;
+  c.fillRect(x - size, y - size, size * 2, size * 2);
+}
+const ink = "#201c41",
+  white = "#fffee7",
+  gold = "#ffd15a";
+function star(x: number, y: number, n: number, color = white) {
+  r(x - n, y, n * 2 + 1, 1, color);
+  r(x, y - n, 1, n * 2 + 1, color);
+}
+function tree(
+  x: number,
+  y: number,
+  s: number,
+  snow = true,
+  lights = false,
+  fall = false,
+) {
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  c.scale(s, s);
+  r(-4, -13, 8, 13, "#523556");
+  for (let k = 0; k < 4; k++) {
+    let base = -6 - k * 14,
+      a = 23 - k * 4;
+    for (let i = 0; i < a; i++) {
+      let j = Math.floor(i * 0.86),
+        b = base - a + i;
+      r(-j, b, 2 * j + 1, 4, ink);
+      r(
+        -j,
+        b - 1,
+        j * 2 + 1,
+        3,
+        fall ? "#9b462e" : snow ? "#20355a" : "#246052",
+      );
+      r(-j, b - 1, j + 1, 2, fall ? "#ea853d" : snow ? "#285074" : "#48a45a");
+      if (snow) {
+        r(-j, b - 3, 3, 5, "#c4e3ff");
+        r(j - 2, b - 3, 3, 4, "#779ada");
+      }
+    }
+    for (let j = -a + 3; j < a - 2; j++) {
+      let q = base - Math.abs(j) * 0.42 + Math.sin(j * 0.5) * 1.6;
+      r(j, q, 1, 4, snow ? "#7993cd" : fall ? "#c45331" : "#174e46");
+      r(j, q - 2, 1, 3, snow ? "#e7f6ff" : fall ? "#ffad38" : "#72c45e");
+    }
+    if (lights)
+      for (let j = -a + 5; j < a - 3; j += 6) {
+        let q = base - 5 - Math.abs(j) * 0.45;
+        glow(j, q, 5);
+        r(j, q, 2, 2, [gold, "#ff6860", "#6affde"][Math.abs(j) % 3] || gold);
+      }
+  }
+  if (lights) {
+    glow(0, -62, 14);
+    star(0, -62, 5, gold);
+    star(0, -62, 2);
+  }
+  c.restore();
+}
+function cabin(x: number, y: number, s: number, snow = true) {
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  c.scale(s, s);
+  r(-35, -34, 70, 34, ink);
+  for (let i = 0; i < 8; i++) {
+    r(-33, -32 + i * 4, 66, 3, "#904558");
+    r(-33, -32 + i * 4, 45, 2, "#bc6456");
+  }
+  r(18, -60, 9, 24, ink);
+  r(19, -59, 6, 20, "#a95451");
+  r(16, -62, 13, 4, white);
+  for (let j = 0; j < 10; j++) {
+    let v = (t * 8 + j * 4) % 40;
+    r(
+      20 + v * 0.48 + Math.sin(v * 0.3) * 2,
+      -65 - v,
+      5 + v * 0.23,
+      5,
+      "#fffaff44",
+    );
+  }
+  for (let i = 0; i < 34; i++) {
+    let a = Math.floor(i * 0.81);
+    r(-12 - a, -66 + i, 49 + a, 1, ink);
+    r(-12 - a, -63 + i, 2 * a, 1, "#763c52");
+    r(-10 + a, -65 + i, 23, 2, snow ? "#96afea" : "#c55d44");
+    r(-13 - a, -67 + i, 5, 4, snow ? white : "#ffb45c");
+    r(-12 + a, -67 + i, 5, 4, snow ? "#e5edff" : "#ffb45c");
+  }
+  r(-16, -49, 9, 10, ink);
+  r(-14, -47, 5, 6, gold);
+  r(-16, -24, 11, 24, ink);
+  r(-14, -22, 7, 22, "#543753");
+  r(-9, -12, 2, 2, gold);
+  for (let j of [-30, 1, 20]) {
+    r(j, -23, 12, 15, ink);
+    r(j + 1, -22, 10, 12, gold);
+    r(j + 2, -21, 8, 6, white);
+    r(j + 5, -22, 1, 13, "#a95544");
+    r(j, -17, 12, 1, "#a95544");
+    r(j - 1, -9, 14, 2, white);
+    glow(j + 6, -16, 16);
+  }
+  for (let j = -36; j < 36; j += 4) {
+    r(j, -31, 2, 2, j % 8 ? gold : "#ff6050");
+    glow(j, -31, 4);
+  }
+  r(-20, -2, 18, 3, "#d7e4ff");
+  r(-23, 1, 24, 2, "#798bc6");
+  c.restore();
+}
+export function portrait(p: Hero) {
+  const b = document.createElement("canvas");
+  b.width = 18;
+  b.height = 32;
+  const old = c;
+  c = b.getContext("2d")!;
+  person(9, 31, p);
+  c = old;
+  return b.toDataURL();
+}
+function person(
+  x: number,
+  y: number,
+  p: Hero,
+  walk = false,
+  chosen = false,
+  s = 1,
+  back = false,
+) {
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  c.scale(s, s);
+  const f = walk ? Math.floor(t * 7) % 2 : 0;
+  r(-8, -2, 16, 3, "#30276050");
+  for (let i of [-5, 1]) {
+    r(i, -6, 4, 6 - (i < 0 ? f : -f), ink);
+    r(i + 1, -6, 2, 3, "#42517d");
+  }
+  c.translate(0, -f);
+  r(-6, -13, 12, 9, ink);
+  r(-5, -12, 10, 7, p.coat);
+  if (!back) {
+    r(0, -10, 1, 1, white);
+    r(0, -7, 1, 1, gold);
+  }
+  r(2, -11, 2, 6, "#25163644");
+  for (let i of [-8, 5]) {
+    r(i, -12, 3, 7, ink);
+    r(i, -11, 2, 4, p.coat);
+    r(i, -7, 2, 2, p.skin);
+  }
+  r(-6, -14, 12, 3, gold);
+  r(-4, -12, 2, 4, "#ff8b38");
+  r(-7, -23, 14, 10, ink);
+  r(-6, -25, 12, 12, ink);
+  r(-6, -23, 12, 9, p.hair);
+  r(-5, -24, 10, 4, p.hair);
+  r(-4, -23, 4, 1, "#ffffff44");
+  if (!back) {
+    r(-5, -20, 10, 6, p.skin);
+    r(-4, -21, 4, 2, p.hair);
+    r(3, -21, 2, 2, p.hair);
+    for (let i of [-3, 2]) {
+      r(i, -18, 1, 2, ink);
+      r(i - 1, -16, 2, 1, "#f77c79");
+    }
+    r(-1, -15, 2, 1, "#a54a54");
+  }
+  accessories(r, p, back);
+  if (chosen) {
+    for (let i = 0; i < 4; i++)
+      r(i - 3, -37 + i + Math.sin(t * 5), 7 - i * 2, 1, gold);
+  }
+  c.restore();
+}
+function town(y: number) {
+  // Два ряда домов за рекой.
+  for (let k = 0; k < 2; k++) {
+    for (let x = -5; x < w;) {
+      let a = 10 + Math.floor(rand() * 16),
+        b = Math.round(y - 9 - rand() * 22 + k * 11),
+        col = k ? "#302948" : "#4c3b63";
+      r(x, b, a, y - b, col);
+      r(x, b - 3, a * 0.7, 4, col);
+      r(x + 4, b - 6, 2, 6, col);
+      for (let j = x + 2; j < x + a - 2; j += 4)
+        for (let v = b + 3; v < y - 1; v += 5)
+          if (rand() < 0.53)
+            r(j, v, 2, 2, rand() < 0.5 ? "#ffbf77" : "#f39274");
+      x += a + 1;
+    }
+  }
+  const tower = w * 0.69;
+  r(tower - 6, y - 49, 13, 49, "#272441");
+  for (let j = 0; j < 20; j++)
+    r(tower - j * 0.38, y - 69 + j, 1 + j * 0.76, 1, "#272441");
+  r(tower, y - 74, 1, 7, gold);
+  star(tower, y - 74, 2);
+  glow(tower, y - 74, 8);
+  r(tower - 7, y - 50, 15, 2, "#947394");
+  r(tower - 7, y - 36, 15, 2, "#947394");
+  for (let j = -4; j <= 4; j++) {
+    let l = Math.round(Math.sqrt(17 - j * j));
+    r(tower - l, y - 42 + j, 2 * l + 1, 1, "#ffe195");
+  }
+  r(tower, y - 45, 1, 4, ink);
+  r(tower, y - 42, 3, 1, ink);
+  for (let j = -4; j <= 4; j += 4) r(tower + j, y - 31, 1, 8, "#ffc586");
+  r(0, y, w, h, "#353456");
+  for (let j = 0; j < w * 1.6; j++) {
+    const x = rand() * w,
+      q = rand() * h * 0.12;
+    r(x, y + q, rand() * 6, 1, rand() < 0.23 ? "#ffa87880" : "#8977b45c");
+  }
+}
+function landscape(heroes: Hero[]) {
+  seed = 77;
+  const y = Math.round(h * 0.58);
+  const sky = c.createLinearGradient(0, 0, 0, y);
+  const [skyColors, grass, shade, deep] = [
+    ["100f25 1c1c40 383364 86567b f69b80", "#c4c5ea", "#868bc0", "#686d9f"],
+    ["462956 784775 b57595 fab6ae ffeaaf", "#cfef94", "#84b872", "#568668"],
+    ["092d5c 0d567b 318ead 73d4ca ffe18a", "#ffe37f", "#9cb746", "#478352"],
+    ["371b42 702646 aa4440 f28a41 ffd580", "#ffc471", "#c9723f", "#864244"],
+  ][homeSeason];
+  const snow = homeSeason === 0,
+    fall = homeSeason === 3;
+  skyColors
+    .split(" ")
+    .map((s) => "#" + s)
+    .forEach((a, i) => sky.addColorStop(i / 4, a));
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h);
+  for (let i = 0; i < w * 0.57; i++) {
+    let x = rand() * w,
+      b = rand() * y;
+    star(
+      x,
+      b,
+      rand() > 0.976 ? 1 : 0,
+      Math.sin(t * 2 + i) > 0.1 ? white : "#ffffff66",
+    );
+  }
+  const mx = w * 0.808,
+    my = h * (w < h ? 0.096 : 0.193),
+    m = Math.floor(Math.min(w, h) * 0.041);
+  glow(mx, my, m * 3, "#ffb471");
+  for (let j = -m; j <= m; j++) {
+    let l = Math.round(Math.sqrt(m * m - j * j));
+    r(mx - l, my + j, 2 * l + 1, 1, "#ffe9b0");
+  }
+  for (let i = 0; i < 42; i++) {
+    const x = rand() * w,
+      b = y * (0.44 + rand() * 0.45);
+    for (let j = 0; j < 5; j++)
+      r(
+        x + j * 4,
+        b + Math.sin(j) * 1.5,
+        rand() * 32,
+        1 + rand() * 2,
+        "#edabe422",
+      );
+  }
+  for (let k = 0; k < 2; k++)
+    for (let x = 0; x < w; x++) {
+      let v =
+        y -
+        32 +
+        k * 13 -
+        11 * Math.sin(x * 0.038 + k * 3) -
+        6 * Math.sin(x * 0.102) -
+        rand() * 3;
+      r(x, v, 1, h, k ? "#51446c" : "#765885");
+    }
+  town(y);
+  const ground = h * 0.682;
+  for (let x = 0; x < w; x++) {
+    let v = ground + 3 * Math.sin(x * 0.032);
+    r(x, v, 1, h, grass);
+    r(x, v + 2, 1, h, shade);
+    r(x, v + 8 + 5 * Math.sin(x * 0.035), 1, h, deep);
+  }
+  for (let i = 0; i < w; i++)
+    r(
+      rand() * w,
+      ground + rand() * (h - ground),
+      rand() * 6,
+      1,
+      rand() < 0.55 ? "#c2cef477" : "#39396755",
+    );
+  let s = Math.min(w / 336, h / 210, 1.8);
+  for (let x = 0; x < w; x += 11 + rand() * 7)
+    if (x < w * 0.22 || x > w * 0.78)
+      tree(x, ground + 3, s * (0.42 + 0.47 * rand()), snow, false, fall);
+  cabin(w * 0.842, ground + 5, s * 1.09, snow);
+  tree(w * 0.15, ground + 12, s * 1.48, snow, true, fall);
+  if (!snow)
+    for (let i = 0; i < w / 3; i++) {
+      const x = rand() * w,
+        y = ground + rand() * (h - ground);
+      r(x, y, 1, 4, deep);
+      star(x, y, 1, fall ? "#ff8b38" : homeSeason === 1 ? "#ffabcc" : gold);
+    }
+  for (let x of [0, w]) tree(x, ground + 37, s * 1.62, snow, false, fall);
+  r(0, 0, w, h, "#22214628");
+  for (let x = 0; x < w; x += 13) {
+    if (Math.abs(x - w * 0.5) < w * 0.19) continue;
+    let b = h * 0.81;
+    r(x, b - 4, 14, 2, "#352945");
+    r(x, b + 2, 14, 2, "#352945");
+    r(x, b - 9, 3, 17, "#27243f");
+    r(x - 1, b - 10, 5, 2, "#ede7ff");
+    r(x + 5, b - 3, 2, 2, gold);
+    glow(x + 6, b - 3, 6);
+  }
+  for (let side of [-1, 1]) {
+    let x = w * (0.5 + side * 0.204),
+      b = h * 0.795;
+    r(x - 1, b - 37, 3, 37, ink);
+    r(x - 3, b - 3, 7, 4, ink);
+    r(x - 5, b - 46, 11, 12, ink);
+    r(x - 3, b - 44, 7, 8, white);
+    r(x - 6, b - 47, 13, 2, ink);
+    r(x - 3, b - 50, 7, 4, ink);
+    glow(x, b - 40, 25);
+    glow(x, b, 12);
+  }
+  const scale = Math.max(0.86, Math.min(1.35, h / 205, w / 285));
+  const poses = [
+    [0, 1],
+    [-22, -5],
+    [19, 6],
+    [-42, 4],
+    [40, -4],
+    [-14, 20],
+    [9, 24],
+    [31, 19],
+    [-35, 24],
+    [52, 17],
+  ];
+  heroes
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => poses[a.i][1] - poses[b.i][1])
+    .forEach(({ p, i }) => {
+      let [x, v] = poses[i];
+      person(w / 2 + x * scale, h * 0.803 + v * scale, p, false, false, 1);
+    });
+  for (let j = 0; j < 22; j++) {
+    const x = rand() * w;
+    tree(x, h + 16 + rand() * 19, 0.62 + rand() * 0.45, snow, false, fall);
+  }
+}
+type Point = {
+  tracks: { x: number; y: number; time: number }[];
+  stride: number;
+  foot: number;
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+};
+let party: Point[] = [],
+  cam = 0,
+  goal = 0,
+  wood = 0;
+let builds: { x: number; y: number; type: string }[] = [],
+  cut = new Set<number>();
+const sign = (i: number) => ({ x: i % 2 ? 34 : -34, y: i * 175 });
+let selected: number[] = [],
+  arrive: (() => void) | null = null;
+const offsets = [
+  [0, 0],
+  [-21, -9],
+  [19, -15],
+  [9, 17],
+  [-14, 20],
+  [35, 7],
+  [-38, 8],
+  [-4, -27],
+  [31, 28],
+  [-32, -29],
+];
+function target(x: number, y: number, j: number, n: number) {
+  const spread = Math.min(43, n * 10),
+    limit = Math.max(0, extent() - spread - 10);
+  const base = Math.max(-limit, Math.min(limit, x));
+  const [dx, dy] = offsets[j];
+  return { tx: base + dx, ty: y + dy };
+}
+const end = 11 * 175,
+  margin = 56;
+const extent = () => Math.ceil(w / 2) + margin;
+const clamp = (f: number) => Math.max(0, Math.min(1, f));
+let horizontal = 0,
+  flight: number | null = null,
+  ping = -Infinity;
+export function pan(dx: number, dy: number) {
+  horizontal = Math.max(
+    -margin,
+    Math.min(margin, horizontal - (dx * w) / innerWidth),
+  );
+  goal = cam = Math.max(-85, Math.min(2010, cam - (dy * h) / innerHeight));
+}
+export function seek(fraction: number) {
+  horizontal = 0;
+  goal = cam = end * clamp(fraction);
+}
+export function position() {
+  return {
+    camera: flight ?? clamp(cam / end),
+    party: party.map((a) => clamp(a.y / end)),
+  };
+}
+export function flyover(fraction: number | null) {
+  flight = fraction === null ? null : clamp(fraction);
+}
+let focusTree = -1;
+export function select(ids: number[]) {
+  selected = ids;
+  horizontal = Math.max(-margin, Math.min(margin, party[ids[0]].tx));
+  goal = party[ids[0]].ty;
+}
+export function reset(n: number, m: number) {
+  party = Array.from({ length: n }, (_, j) => {
+    const p = target(0, m * 175 + 38, j, n);
+    return { ...p, x: p.tx, y: p.ty, tracks: [], stride: 0, foot: 1 };
+  });
+  select(party.map((_, i) => i));
+  horizontal = 0;
+  flight = null;
+  ping = -Infinity;
+  cam = goal = m * 175;
+  wood = 0;
+  builds = [];
+  cut.clear();
+  arrive = null;
+  focusTree = -1;
+  cancel();
+}
+function move(x: number, y: number) {
+  selected.forEach((id, j) =>
+    Object.assign(party[id], target(x, y, j, selected.length)),
+  );
+  ping = t;
+  goal = y;
+  arrive = null;
+  focusTree = -1;
+}
+export function visit(i: number, cb: () => void) {
+  horizontal = 0;
+  move(0, sign(i).y + 34);
+  arrive = cb;
+}
+function coords(e: MouseEvent) {
+  return {
+    x: Math.round(
+      (e.clientX / innerWidth) * w - Math.round(w / 2 - horizontal),
+    ),
+    y: Math.round((e.clientY / innerHeight) * h + Math.round(cam - h * 0.47)),
+  };
+}
+const ids = Array.from({ length: 94 }, (_, i) => i);
+function trees(i: number) {
+  return { x: (i % 2 ? 1 : -1) * (72 + ((i * 47) % 10)), y: i * 22 - 60 };
+}
+const treeHeight = (i: number) => Math.round(62 * (0.65 + (i % 4) * 0.1));
+export function point(e: MouseEvent, open: (i: number) => void) {
+  let { x, y } = coords(e);
+  if (placing) {
+    candidate = { x, y };
+    locked = true;
+    return;
+  }
+  for (let i = 0; i < 12; i++) {
+    if (Math.abs(x - sign(i).x) < 31 && Math.abs(y - i * 175 + 18) < 15) {
+      open(i);
+      return;
+    }
+  }
+  const id = [...ids].reverse().find((i) => {
+    let b = trees(i);
+    return (
+      !cut.has(i) &&
+      Math.abs(b.x - x) < 17 &&
+      y <= b.y + 3 &&
+      y >= b.y - treeHeight(i)
+    );
+  });
+  if (id !== undefined) {
+    const p = trees(id);
+    move(p.x - Math.sign(p.x) * 12, p.y + 5);
+    // Keep one walker at the trunk and distribute companions towards the path.
+    selected.forEach((k, j) => {
+      const [dx, dy] = offsets[j];
+      party[k].tx =
+        p.x - Math.sign(p.x) * (12 + Math.abs(dx) + (dx < 0 ? 16 : 0));
+      party[k].ty = p.y + 5 + dy;
+    });
+    focusTree = id;
+    return;
+  }
+  move(x, Math.max(-55, Math.min(1990, y)));
+}
+function near(id: number) {
+  const p = trees(id);
+  return (
+    !cut.has(id) &&
+    selected.some((i) => Math.hypot(party[i].x - p.x, party[i].y - p.y) < 23)
+  );
+}
+export function chopSpot() {
+  if (placing) return;
+  const id = focusTree >= 0 ? focusTree : ids.find(near);
+  if (id === undefined || !near(id)) return;
+  const p = trees(id);
+  return {
+    id,
+    left: Math.max(43, Math.min(innerWidth - 43, (p.x / w + 0.5) * innerWidth)),
+    top: ((p.y - treeHeight(id) - 4 - cam) / h + 0.47) * innerHeight,
+  };
+}
+export function chop(id: number) {
+  if (!near(id) || placing) return;
+  cut.add(id);
+  wood += 3;
+  focusTree = -1;
+}
+let placing = "",
+  locked = false,
+  candidate: { x: number; y: number } | undefined;
+export function cancel() {
+  placing = "";
+  candidate = undefined;
+  locked = false;
+}
+export function startBuild(type: string) {
+  if (wood < (type === "Cabin" ? 3 : 1)) return false;
+  cancel();
+  placing = type;
+  arrive = null;
+  goal = cam;
+  return true;
+}
+export function hover(e: MouseEvent) {
+  if (placing && !locked && (e as PointerEvent).pointerType !== "touch")
+    candidate = coords(e);
+}
+const widthFor = (kind: string) => (kind === "Cabin" ? 21 : 8);
+function valid(x: number, y: number) {
+  const a = widthFor(placing),
+    b = placing === "Cabin" ? 13 : 6;
+  if (Math.abs(x) + a >= extent() || y < -85 || y > 2010) return false;
+  for (let v = y - b; v <= y + b; v++)
+    if (Math.abs(x - 19 * Math.sin(v * 0.018)) <= 22 + a) return false;
+  const overlaps = (u: number, v: number, rx: number, ry: number) =>
+    Math.abs(x - u) < a + rx && Math.abs(y - v) < b + ry;
+  if (
+    builds.some((p) =>
+      overlaps(p.x, p.y, widthFor(p.type) + 2, p.type === "Cabin" ? 15 : 7),
+    )
+  )
+    return false;
+  for (
+    let i = Math.max(0, Math.floor((y + 60 - b - 6) / 22));
+    i < 94 && i * 22 - 60 < y + b + 6;
+    i++
+  )
+    if (!cut.has(i) && overlaps(trees(i).x, trees(i).y, 6, 6)) return false;
+  if (party.some((p) => overlaps(p.x, p.y, 5, 4))) return false;
+  for (
+    let i = Math.max(0, Math.floor(y / 175) - 1);
+    i <= Math.min(11, Math.ceil(y / 175));
+    i++
+  ) {
+    let v = i * 175,
+      side = i % 2 ? -1 : 1;
+    if (
+      overlaps(-side * 34, v - 10, 32, 14) ||
+      overlaps(side * 49, v - 3, 6, 7)
+    )
+      return false;
+    if ([0, 1, 11].includes(i) && overlaps(-side * 54, v + 91, 10, 9))
+      return false;
+    if (i % 3 === 1) {
+      if (Math.abs(y - v - 117) < b + 23) return false;
+    } else if (
+      overlaps(side * 58, v + 67, 24, 8) ||
+      (i % 3 === 0 && overlaps(side * 70, v + 118, 25, 15))
+    )
+      return false;
+  }
+  return true;
+}
+export function placement() {
+  if (!placing) return;
+  return {
+    ready: locked && !!candidate && valid(candidate.x, candidate.y),
+    blocked: !!candidate && !valid(candidate.x, candidate.y),
+  };
+}
+export function place() {
+  if (!candidate || !placement()?.ready) return false;
+  builds.push({ ...candidate, type: placing });
+  wood -= placing === "Cabin" ? 3 : 1;
+  cancel();
+  return true;
+}
+function overlay(top: number) {
+  if (!placing) return;
+  for (let x = -Math.floor(extent() / 8) * 8; x < extent(); x += 8)
+    for (let y = Math.ceil(top / 8) * 8; y < top + h; y += 8)
+      r(x - 3, y - 3, 7, 7, valid(x, y) ? "#28dc7380" : "#b5243938");
+  if (!candidate) return;
+  const { x, y } = candidate,
+    a = widthFor(placing),
+    b = placing === "Cabin" ? 13 : 6,
+    ok = valid(x, y);
+  c.save();
+  c.globalAlpha = 0.72;
+  if (placing === "Cabin") cabin(x, y, 0.56);
+  else {
+    glow(x, y, 18);
+    r(x - 6, y, 13, 3, "#643931");
+    r(x - 4, y - 8, 8, 8, "#ff6422");
+    r(x - 2, y - 13, 4, 12, gold);
+  }
+  c.restore();
+  const color = ok ? "#00ff84" : "#ff203c";
+  r(x - a, y - b, a * 2, b * 2, color + "77");
+  for (let j of [-1, 1]) {
+    r(x - a, y + j * b, a * 2, 2, color);
+    r(x + j * a, y - b, 2, b * 2, color);
+  }
+}
+export const logs = () => wood;
+function meadow(top: number) {
+  for (let i = 2; i <= 10; i++) {
+    const y = i * 175;
+    if (y < top - 185 || y > top + h + 65) continue;
+    seed = 919 + i * 32003;
+    for (let j = 0; j < 52; j++) {
+      let a = (j % 2 ? 1 : -1) * (42 + (rand() * w) / 2),
+        b = y - 60 + rand() * 170;
+      const section = Math.round((b - 117) / 175);
+      if (
+        section % 3 === 1 &&
+        Math.abs(b - section * 175 - 117 - 4 * Math.sin(a * 0.06)) <= 21
+      )
+        continue;
+      r(a, b, 1, 4, "#235e47");
+      r(a - 2, b + 2, 2, 1, "#288348");
+      r(
+        a - 1,
+        b - 1,
+        3,
+        3,
+        i > 7 ? "#d44e24" : j % 3 === 0 ? "#f55483" : white,
+      );
+      r(a, b, 1, 1, gold);
+    }
+  }
+}
+function scenery(top: number) {
+  for (let i = 0; i < 12; i++) {
+    let y = i * 175;
+    if (y < top - 185 || y > top + h + 65) continue;
+    let side = i % 2 ? -1 : 1,
+      x = side * 49;
+
+    r(x - 2, y - 31, 4, 34, ink);
+    r(x - 5, y - 1, 10, 3, ink);
+    r(x - 6, y - 41, 12, 13, ink);
+    r(x - 4, y - 39, 8, 9, gold);
+    r(x - 3, y - 38, 6, 6, white);
+    r(x - 8, y - 42, 16, 2, ink);
+    r(x - 4, y - 45, 8, 3, ink);
+    r(x - 1, y - 47, 2, 2, ink);
+    glow(x, y - 35, 37);
+    glow(x, y - 35, 12);
+    if (i === 0 || i === 1 || i === 11) {
+      let a = -side * 54,
+        b = y + 91;
+      for (let j of [0, 1]) {
+        let rad = 10 - j * 3;
+        for (let q = -rad; q <= rad; q++) {
+          let l = Math.round(Math.sqrt(rad * rad - q * q));
+          r(a - l, b + q - j * 14, l * 2 + 1, 1, "#789ad1");
+          r(a - l, b + q - j * 14, l * 2 - 1, 1, "#fffefe");
+        }
+      }
+      r(a - 6, b - 21, 13, 2, ink);
+      r(a - 4, b - 27, 9, 6, ink);
+      r(a - 3, b - 16, 2, 2, ink);
+      r(a + 2, b - 16, 2, 2, ink);
+      r(a, b - 13, 6, 2, "#ee7938");
+      r(a - 7, b - 9, 15, 3, "#e74b4d");
+      r(a + 4, b - 9, 3, 10, "#e74b4d");
+      for (let j = -4; j < 6; j += 4) r(a - 1, b + j, 2, 2, ink);
+    }
+    if ([1, 4, 7, 10].includes(i)) {
+      let a = y + 104;
+      for (let j = -extent(); j <= extent(); j++) {
+        let b = a + Math.sin(j * 0.06) * 4;
+        r(j, b - 3, 1, 31, "#695877");
+        r(j, b, 1, 27, "#4596ca");
+        r(j, b + 3, 1, 22, "#60c2e6");
+      }
+      for (let lane = 0; lane < 5; lane++) {
+        const speed = 13 + 4 * (2 - Math.abs(2 - lane));
+        for (
+          let x = ((t * speed + lane * 17) % 33) - extent() - 10;
+          x < extent();
+          x += 33
+        ) {
+          const y = a + 4 * Math.sin((x + 3) * 0.06) + 4 + lane * 4;
+          r(x, y, 7, 1, "#4596ca");
+          r(x + 2, y - 1, 4, 1, "#c7fcff");
+        }
+      }
+      let bx = 19 * Math.sin((a + 13) * 0.018);
+      r(bx - 25, a - 8, 50, 45, "#633947");
+      for (let j = 0; j < 9; j++) {
+        r(bx - 24, a - 8 + j * 5, 48, 4, "#bc7346");
+        r(bx - 24, a - 8 + j * 5, 46, 2, "#ecad68");
+      }
+      for (let j of [-24, 21]) {
+        r(bx + j, a - 15, 4, 45, ink);
+        for (let k = 0; k < 4; k++)
+          r(bx + j - 1, a - 15 + k * 14, 6, 6, "#7f4550");
+      }
+    } else {
+      for (let j = 0; j < 4; j++) {
+        let a = side * (39 + j * 11);
+        r(a, y + 64, 12, 3, "#774448");
+        r(a, y + 63, 12, 1, "#d78955");
+        r(a, y + 69, 12, 2, "#8e4c49");
+        r(a, y + 60, 4, 15, "#603746");
+        r(a, y + 60, 3, 3, white);
+      }
+      if (i % 3 === 0) cabin(side * 70, y + 118, 0.62, i === 0);
+    }
+  }
+}
+
+const season = (y: number) =>
+  Math.max(0, Math.min(4, Math.floor((y + 175) / 525)));
+const palettes = [
+  [0xb9c9e6, 0x8797c1, 0x96abd1],
+  [0xa1c492, 0xa57862, 0xd6b084],
+  [0x73ae85, 0xa57862, 0xd6b084],
+  [0xdca471, 0xa57862, 0xd6b084],
+];
+const groundRows = Array.from({ length: 2101 }, (_, y) => {
+  const first = season(y - 70),
+    last = season(y + 70);
+  const u = clamp(((y + 245) % 525) / 140);
+  const blend = u * u * (3 - 2 * u);
+  return palettes[first % 4].map((a, j) => {
+    const b = palettes[last % 4][j];
+    const channel = (shift: number) =>
+      Math.round(
+        ((a >> shift) & 255) * (1 - blend) + ((b >> shift) & 255) * blend,
+      );
+    return (
+      "#" +
+      (0x1000000 + channel(16) * 65536 + channel(8) * 256 + channel(0))
+        .toString(16)
+        .slice(1)
+    );
+  });
+});
+function trail(top: number) {
+  if (flight !== null) {
+    for (let y = 0; y <= end; y += 7) {
+      if (y < top - 10 || y > top + h + 10) continue;
+      const x = 19 * Math.sin(y * 0.018);
+      glow(x, y, 10, gold);
+      r(x - 1, y - 1, 3, 3, gold);
+      r(x, y, 1, 1, white);
+    }
+    return;
+  }
+  const a = party[selected[0]];
+  if (!a || placing || !Number.isFinite(ping)) return;
+  const dx = a.x - a.tx,
+    dy = a.y - a.ty,
+    d = Math.hypot(dx, dy);
+  if (d < 1 && t - ping > 0.85) return;
+  for (let n = 1; n * 9 < d - 3; n++) {
+    const side = n % 2 ? 2 : -2;
+    const x = a.tx + (dx * n * 9 - dy * side) / d,
+      y = a.ty + (dy * n * 9 + dx * side) / d;
+    if (y < top - 10 || y > top + h + 10) continue;
+    glow(x, y, 7, gold);
+    r(x - 1, y - 1, 3, 3, "#ae713c");
+    r(x - 1, y - 1, 2, 2, white);
+    r(x + (dx * 3) / d, y + (dy * 3) / d, 1, 1, white);
+  }
+  const radius = 4 + (((t - ping) * 11) % 8);
+  glow(a.tx, a.ty, 18, gold);
+  for (let j = 0; j < 20; j++) {
+    const angle = (Math.PI * j) / 10;
+    r(
+      a.tx + radius * Math.cos(angle),
+      a.ty + radius * 0.65 * Math.sin(angle),
+      2,
+      1,
+      white,
+    );
+  }
+  star(a.tx, a.ty, 3, gold);
+  star(a.tx, a.ty, 1);
+}
+function map(heroes: Hero[], done: number[], dt: number) {
+  let max = 0;
+  for (let [i, a] of party.entries()) {
+    let dx = a.tx - a.x,
+      dy = a.ty - a.y,
+      d = Math.hypot(dx, dy),
+      k = Math.min(
+        1,
+        (dt * Math.max(83, d * 3.9) * (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
+          (d || 1),
+      );
+    if (d > 0) {
+      const distance = d * k;
+      for (let step = 8 - a.stride; step <= distance; step += 8) {
+        const x = a.x + (dx * step - dy * a.foot * 2) / d;
+        const y = a.y + (dy * step + dx * a.foot * 2) / d;
+        a.foot *= -1;
+        if (season(y) % 4 === 0) {
+          a.tracks.push({ x, y, time: t });
+          if (a.tracks.length > 48) a.tracks.shift();
+        }
+      }
+      a.stride = (a.stride + distance) % 8;
+    }
+    a.x += dx * k;
+    a.y += dy * k;
+    max = Math.max(max, d);
+  }
+  cam += (goal - cam) * Math.min(1, dt * 6);
+  if (flight === null && max < 1 && arrive) {
+    let f = arrive;
+    arrive = null;
+    f();
+  }
+  let top = Math.round((flight === null ? cam : flight * end) - h * 0.47);
+  c.save();
+  c.translate(Math.round(w / 2 - (flight === null ? horizontal : 0)), -top);
+  seed = 123;
+  for (let y = top; y < top + h; y++) {
+    seed = (y + 5000) * 173;
+    rand();
+    rand();
+    const [ground, edge, path] = groundRows[Math.max(0, Math.min(2100, y))];
+    const x = 19 * Math.sin(y * 0.018);
+    r(-w, y, 2 * w, 1, ground);
+    r(x - 22, y, 44, 1, edge);
+    r(x - 20, y, 40, 1, path);
+    for (let j = 0; j < extent() / 18; j++)
+      r(
+        (rand() * 2 - 1) * extent(),
+        y,
+        2,
+        1,
+        rand() < 0.5 ? "#ffffff66" : "#58345c22",
+      );
+  }
+  meadow(top);
+  for (const hero of party) {
+    while (hero.tracks.length && t - hero.tracks[0].time > 9)
+      hero.tracks.shift();
+    for (const { x, y, time } of hero.tracks) {
+      c.globalAlpha = Math.min(0.8, (9 - t + time) / 4);
+      r(x - 1, y, 3, 2, "#526994");
+      r(x - 1, y + 2, 2, 1, "#e1efff");
+    }
+  }
+  c.globalAlpha = 1;
+  for (let i = 0; i < 94; i++) {
+    let { x, y } = trees(i);
+    if (y < top - 5 || y > top + h + 65) continue;
+    let k = season(y);
+    if (cut.has(i)) r(x - 4, y - 4, 9, 5, "#955143");
+    else
+      tree(
+        x,
+        y,
+        0.65 + (i % 4) * 0.1,
+        k === 0 || k === 4,
+        i % 8 === 0,
+        k === 3,
+      );
+  }
+  // Дальний лес за границами игровой тропы.
+  for (let col = 0; col * 38 + 127 < extent() + 17; col++)
+    for (let i = Math.floor(top / 52); i <= (top + h + 65) / 52; i++)
+      for (const side of [-1, 1]) {
+        const y = i * 52 + Math.sin(i * 31 + col * 13 + side) * 15;
+        const x = side * (130 + col * 38 + Math.sin(col + i) * 10);
+        if (i % 3 === 0) continue;
+        const k = season(y);
+        for (let d = -10; d <= 10; d++) {
+          let m = Math.round(Math.sqrt(100 - d * d));
+          r(x + d, y - m, 1, m + 3, k % 4 === 0 ? "#687b9c" : "#32694d");
+          r(
+            x + d,
+            y - m - 2,
+            1,
+            m * 0.7 + 2,
+            k % 4 === 0 ? "#dde6f8" : k === 3 ? "#da8241" : "#699757",
+          );
+        }
+      }
+  scenery(top);
+  trail(top);
+  for (let b of builds)
+    if (b.type === "Cabin") cabin(b.x, b.y, 0.56, season(b.y) % 4 === 0);
+    else {
+      glow(b.x, b.y, 24);
+      r(b.x - 6, b.y, 13, 3, "#643931");
+      for (let i = -5; i <= 5; i++) {
+        let n = 12 - Math.abs(i) * 2 + 2 * Math.sin(t * 13 + i * 3) + 2;
+        r(b.x + i, b.y - n, 1, n, "#ff6523");
+        r(b.x + i, b.y - n * 0.55, 1, n * 0.55, gold);
+      }
+    }
+  for (let i = 0; i < 12; i++) {
+    let { x, y } = sign(i);
+    r(x - 3, y - 20, 6, 21, ink);
+    r(x - 1, y - 20, 3, 20, "#965041");
+    r(x - 31, y - 29, 62, 20, ink);
+    r(x - 29, y - 27, 58, 16, done.includes(i) ? "#7ee5b5" : "#ffd584");
+    r(x - 28, y - 27, 56, 2, white);
+    label(i, x, y - 22);
+    const near =
+      flight !== null
+        ? Math.abs(flight * end - y) < 85
+        : party.some((a) => Math.hypot(a.x - x, a.y - y) < 65);
+    for (let j = -24; j <= 24; j += 8) {
+      if (near) glow(x + j, y - 29, 9, gold);
+      r(x + j - 1, y - 30, 3, 3, near ? gold : ink);
+      r(x + j, y - 30, 1, 2, near ? white : "#b59b79");
+    }
+    if (!done.includes(i)) star(x, y - 36 + 2 * Math.sin(t * 4), 3, "#ff9229");
+  }
+  if (flight === null)
+    party
+      .map((a, i) => ({ a, i }))
+      .sort((l, r) => l.a.y - r.a.y)
+      .forEach(({ a, i }) =>
+        person(
+          a.x,
+          a.y,
+          heroes[i],
+          Math.hypot(a.tx - a.x, a.ty - a.y) > 1,
+          selected.includes(i),
+          1,
+          a.ty < a.y - 1,
+        ),
+      );
+  overlay(top);
+  c.restore();
+}
+export function render(
+  now: number,
+  heroes: Hero[],
+  mode: string,
+  done: number[],
+  weather: string,
+) {
+  let dt = Math.min(0.05, now * 0.001 - t);
+  t = now * 0.001;
+  let scale = Math.max(
+    2,
+    Math.round(Math.min(innerWidth / 200, innerHeight / 250)),
+  );
+  w = Math.max(195, Math.ceil(innerWidth / scale));
+  h = Math.ceil((innerHeight * w) / innerWidth);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  c.imageSmoothingEnabled = false;
+  if (mode === "map" || flight !== null)
+    map(heroes, done, flight === null ? dt : 0);
+  else landscape(heroes);
+  if (weather === "Seasonal")
+    weather =
+      mode === "map" || flight !== null
+        ? ["Snow", "Light drizzle", "Clear", "Autumn leaves", "Snow"][
+            season(flight === null ? cam : flight * end)
+          ]
+        : ["Snow", "Light drizzle", "Clear", "Autumn leaves"][homeSeason];
+  if (weather === "Clear") return;
+  const storm = weather === "Thunderstorm",
+    light = weather === "Light drizzle",
+    leaves = weather === "Autumn leaves",
+    snow = weather === "Snow";
+  if (storm) {
+    r(0, 0, w, h, "#17194355");
+    c.globalAlpha = 0.22 * Math.max(0, 1 - Math.abs((t % 8) - 2) * 3);
+    r(0, 0, w, h, white);
+    c.globalAlpha = 1;
+  }
+  seed = 991;
+  const count =
+    ((w * h) / 250) * (leaves ? 0.24 : light ? 0.45 : storm ? 1.6 : 1);
+  for (let i = 0; i < count; i++) {
+    const v = rand(),
+      speed =
+        leaves || snow
+          ? 9 + v * 13
+          : (light ? 78 : storm ? 190 : 135) * (1 + v * 0.45);
+    const x =
+      (rand() * w +
+        t * (leaves ? 14 : storm ? 42 : snow ? 3 : 7) +
+        Math.sin(t + i) * (leaves ? 12 : 4) +
+        w) %
+      w;
+    const y = ((rand() * h + t * speed) % (h + 10)) - 10;
+    if (leaves) {
+      r(x, y, 3, 1, ["#bd442a", "#f78229", gold][i % 3]);
+      r(x + 1, y + Math.sin(t * 4 + i), 2, 1, "#ffbe48");
+    } else if (snow) r(x, y, 1 + v * 0.7, 1 + v * 0.7, "#ffffffaa");
+    else {
+      r(x, y, 1, light ? 2 : 5, light ? "#deefff77" : "#deefffaa");
+      if (storm) r(x + 1, y + 5, 1, 4, "#deefff88");
+    }
+  }
+}
