@@ -97,12 +97,15 @@ try {
       [393, 852],
     ]) {
       await g.setViewportSize({ width, height });
-      for (const row of await g
-        .locator(".gameDock > .row:not(.portraits)")
-        .all()) {
-        const bounds = await row.boundingBox();
-        assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) < 1);
-      }
+      const dock = await g.locator(".gameDock").boundingBox();
+      assert.ok(dock.height <= (width >= 1120 ? 100 : 138));
+      if (width <= 610)
+        for (const row of await g
+          .locator(".gameDock > .row:not(.portraits)")
+          .all()) {
+          const bounds = await row.boundingBox();
+          assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) < 1);
+        }
       const box = await g.locator("#mini").boundingBox();
       assert.ok(box.x <= 12 && height - box.y - box.height <= 12);
       assert.ok(

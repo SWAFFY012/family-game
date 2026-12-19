@@ -485,9 +485,9 @@ function hud() {
   mode = "map";
   show(`${btn("exit", "‹ Exit", "corner")}<div class="hud">${btn("list", "Months " + done.length + "/12")}</div>
 <canvas id="mini" width="200" height="200" aria-label="Map"></canvas><button id="chop" hidden data-a="chop">Chop</button><div class="dock gameDock">${controls()}<div class="row portraits">${btn("all", "All", selected.length === gift.heroes.length ? "active" : "")}${gift.heroes.map((p, i) => btn("pick:" + i, `<img class="mini" src="${world.portrait(p)}">` + `<span translate=no>${esc(p.name || (roles.includes(p.role) ? T(p.role) : p.role) || String(i + 1))}</span>`, selected.includes(i) ? "active" : "", 'title="' + esc(p.name || p.role) + '"')).join("")}</div>
-<button class="harvest" data-a="help"><b id="wood">Wood · 0</b><span>Tap a tree → Chop → +3 wood</span></button>
-<div class="row">${btn("build", "Cabin · 3 wood")}${btn("fire", "Campfire · 1 wood")}</div>
-<div class="row">${btn("prev", "◀")}${btn("next", done.length === 12 ? "Finale" : "Open · " + months[month], "gold", 'id="next"')}${btn("forward", "▶")}</div></div>`);
+<button class="harvest" data-a="help"><b id="wood">Wood · 0</b><span>Tap a tree → Chop → +3 wood</span><small>${T("Chop")} +3</small></button>
+<div class="row construction">${btn("build", "Cabin · 3 wood")}${btn("fire", "Campfire · 1 wood")}</div>
+<div class="row travel">${btn("prev", "◀")}${btn("next", done.length === 12 ? "Finale" : "Open · " + months[month], "gold", 'id="next"')}${btn("forward", "▶")}</div></div>`);
   drawMini = minimap(done);
 }
 function visit(i: number) {

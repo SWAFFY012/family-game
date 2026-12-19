@@ -1589,3 +1589,189 @@ main:has(#mini) button:hover {
     padding-inline: 9px;
   }
 }
+
+/* Reserve the corner for the minimap. Keep the two action rows aligned. */
+.gameDock {
+  display: grid;
+  left: max(132px, calc(env(safe-area-inset-left) + 128px));
+  right: max(18px, env(safe-area-inset-right));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr);
+  grid-template-areas: "tools tools people" "wood build travel";
+  gap: 6px 10px;
+}
+.gameDock > * {
+  min-width: 0;
+}
+.gameDock .tools {
+  grid-area: tools;
+}
+.gameDock .portraits {
+  grid-area: people;
+  position: static;
+  flex-flow: row nowrap;
+  padding: 3px;
+  max-height: none;
+}
+.gameDock .portraits button {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  padding: 2px 4px;
+  height: 36px;
+  gap: 4px;
+}
+.gameDock .portraits button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gameDock .harvest {
+  grid-area: wood;
+  height: 38px;
+  justify-content: center;
+  gap: 6px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.harvest small {
+  display: none;
+}
+.gameDock .construction {
+  grid-area: build;
+}
+.gameDock .travel {
+  grid-area: travel;
+}
+.gameDock > .row:not(.portraits) {
+  flex-wrap: nowrap;
+}
+.gameDock .tools button,
+.gameDock .construction button,
+.gameDock #next {
+  flex: 1 1 auto;
+  height: 38px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.gameDock .travel button:not(.gold) {
+  flex: 0 0 16%;
+}
+.gameDock .mapVolume {
+  height: 38px;
+  justify-content: center;
+  flex: 1;
+}
+.gameDock .mapVolume input[type="range"] {
+  width: clamp(70px, 8vw, 150px);
+}
+@media (max-width: 1119px) {
+  .gameDock {
+    left: max(106px, calc(env(safe-area-inset-left) + 100px));
+    right: 12px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "tools tools" "wood people" "build travel";
+    gap: 4px 8px;
+  }
+  .gameDock .portraits button:not(:first-child) span {
+    display: none;
+  }
+  .gameDock .tools small {
+    max-width: 12vw;
+  }
+  .gameDock .tools button,
+  .gameDock .construction button,
+  .gameDock .travel button {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+}
+@media (min-width: 851px) and (max-width: 1119px) {
+  .gameDock {
+    left: 130px;
+  }
+}
+@media (max-width: 610px) {
+  .gameDock {
+    left: 8px;
+    right: 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "people wood" "build build" "travel travel";
+    gap: 4px;
+  }
+  .gameDock .tools {
+    grid-area: auto;
+  }
+  .gameDock .harvest {
+    flex-direction: column;
+    gap: 0;
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 13px;
+  }
+  .gameDock .harvest #wood {
+    padding: 0;
+    border: 0;
+  }
+  .harvest small {
+    display: block;
+    font-size: 10px;
+  }
+  .harvest span {
+    display: none;
+  }
+  .gameDock > .row:not(.portraits) {
+    justify-self: center;
+    width: min(100% - 190px, 340px);
+  }
+  .gameDock .tools button {
+    height: auto;
+  }
+  .gameDock .portraits button {
+    padding: 1px;
+    min-width: 26px;
+  }
+  .gameDock .portraits button:first-child {
+    flex: none;
+    padding: 2px 6px;
+  }
+  .gameDock .portraits {
+    overflow-x: auto;
+    justify-content: safe center;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .gameDock .tools small {
+    max-width: 20vw;
+  }
+}
+@media (max-width: 470px) {
+  .gameDock > .row:not(.portraits) {
+    width: calc(62vw - 28px);
+  }
+  .gameDock .construction button,
+  .gameDock .travel button {
+    padding-inline: 2px;
+    font-size: clamp(10px, 3.1vw, 12px);
+  }
+}
+.gameDock #wood {
+  white-space: nowrap;
+}
+.gameDock .harvest span {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (min-width: 1120px) and (max-width: 1260px) {
+  .gameDock .construction button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 610px) {
+  .gameDock .tools {
+    position: fixed;
+    inset: max(62px, calc(env(safe-area-inset-top) + 48px)) 8px auto;
+  }
+  .gameDock .tools button {
+    min-width: 0;
+  }
+}
