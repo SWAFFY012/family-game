@@ -5,6 +5,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import sharp from "sharp";
 
+const publicHost = process.env.PUBLIC_HOST?.toLowerCase();
 const dir = process.env.DATA_DIR || ".data";
 mkdirSync(dir, { recursive: true, mode: 0o700 });
 const db = new DatabaseSync(dir + "/game.sqlite");
@@ -129,13 +130,16 @@ const server = createServer(async (req, res) => {
   function login(secret) {
     res.setHeader(
       "Set-Cookie",
-      "editor=" + secret + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000",
+      "editor=" + secret + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000" +
+        (publicHost ? "; Secure" : ""),
     );
     return hash(secret);
   }
   try {
     check(
-      /^((localhost|127\.0\.0\.1)(:\d+)?)$/i.test(req.headers.host),
+      publicHost
+        ? req.headers.host?.toLowerCase() === publicHost
+        : /^((localhost|127\.0\.0\.1)(:\d+)?)$/i.test(req.headers.host),
       403,
       "Address unavailable",
     );
