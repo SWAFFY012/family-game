@@ -5,6 +5,7 @@ export const snowmen = [0, 1, 11].map((i) => ({
   x: i % 2 ? 54 : -54,
   y: i * 175 + 91,
 }));
+snowmen.push({ x: 61, y: 56 }, { x: -60, y: 205 }, { x: -55, y: 1986 });
 export const cabins = [0, 3, 6, 9].map((i) => ({
   x: i % 2 ? -70 : 70,
   y: i * 175 + 118,
@@ -46,6 +47,7 @@ export function terrain(
   bushes: XY[],
   cut: Set<number>,
   builds: (XY & { type: string })[],
+  figures = snowmen,
 ) {
   const half = Math.ceil(limit / 4),
     width = half * 2 + 1;
@@ -81,10 +83,11 @@ export function terrain(
     for (let x = -half * 4; x <= half * 4; x += 4)
       if (Math.abs(x - bridge(y)) > 13) block(x, y, 0, 24, 24);
   }
-  for (const p of snowmen) block(p.x, p.y, 18, 30, 15);
+  for (const p of figures) block(p.x, p.y, 18, 30, 15);
   for (const p of cabins) block(p.x, p.y, 29, 39, 6);
   for (const p of builds)
     if (p.type === "Cabin") block(p.x, p.y, 27, 36, 6);
+    else if (p.type === "Igloo") block(p.x, p.y, 29, 25, 7);
     else block(p.x, p.y, 13, 13, 6);
   trees.forEach(({ x, y }, i) => {
     if (!cut.has(i)) block(x, y, 17, 29, 6);

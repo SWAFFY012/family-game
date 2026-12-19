@@ -120,6 +120,18 @@ try {
       );
     }
     await shot(g, "map");
+    await g.touchscreen.tap(90, 560);
+    await click(g, "Break");
+    await g.locator(".reward.frost").waitFor();
+    await g.waitForTimeout(1700);
+    await shot(g, "snowballs");
+    await click(g, "Got it");
+    await g.locator(".snowCount").click();
+    await click(g, "Throw a snowball");
+    await g.touchscreen.tap(260, 380);
+    await g.locator(".snowCount").filter({ hasText: "2" }).waitFor();
+    await g.locator('[data-a="exit"]').click();
+    await click(g, "Play");
     const slider = g.locator(".mapVolume input");
     await slider.press("Home");
     await slider.press("ArrowRight");
@@ -163,6 +175,7 @@ try {
     await g.locator("#chop:visible").waitFor();
     await shot(g, "chop");
     await click(g, "Chop");
+    await click(g, "Got it");
     await g.getByText("Wood · 3").waitFor();
     await click(g, "Cabin · 3 wood");
     await g.mouse.click(196, 400);

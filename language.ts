@@ -157,6 +157,21 @@ const words: Record<string, string> = {
   "‹ Exit": "‹ Çıkış",
   Exit: "Çıkış",
   "Tap a tree → Chop → +3 wood": "Ağaca dokun → Kes → +3 odun",
+  Snowballs: "Kartopu",
+  Snowman: "Kardan adam",
+  Igloo: "İglo",
+  Break: "Dağıt",
+  "Tap a target": "Bir hedefe dokun",
+  "Got it": "Anladım",
+  "Throw a snowball": "Kartopu at",
+  "You found snowballs!": "Kartopu buldun!",
+  "You found wood!": "Odun buldun!",
+  "Tap ❄, choose Throw a snowball, then tap a family member, tree, bush or the ground.":
+    "❄ simgesine dokun, Kartopu at’ı seç, sonra bir aile üyesine, ağaca, çalıya veya yere dokun.",
+  "Build a snowman for 5 snowballs or an igloo for 10.":
+    "5 kartopuyla kardan adam, 10 kartopuyla iglo yapabilirsin.",
+  "Build a cabin for 3 wood or light a campfire for 1.":
+    "3 odunla kulübe yapabilir veya 1 odunla ateş yakabilirsin.",
   Chop: "Kes",
   All: "Herkes",
   "Cabin · 3 wood": "Kulübe · 3 odun",

@@ -233,7 +233,12 @@ function person(
   c.translate(Math.round(x), Math.round(y));
   c.scale(s, s);
   const f = walk ? Math.floor(t * 7) % 2 : 0;
-  r(-8, -2, 16, 3, "#30276050");
+  const shade = "#30276044";
+  r(-5, 0, 3, 2, shade);
+  r(2, 0, 3, 2, shade);
+  r(-6, 2, 12, 2, shade);
+  r(-4, 4, 8, 2, shade);
+  r(-3, 6, 6, 1, shade);
   for (let i of [-5, 1]) {
     r(i, -6, 4, 6 - (i < 0 ? f : -f), ink);
     r(i + 1, -6, 2, 3, "#42517d");
@@ -512,6 +517,7 @@ export function position() {
   return {
     camera: flight ?? clamp(cam / end),
     party,
+    figures,
     builds,
     plants,
     cut,
@@ -526,6 +532,134 @@ export function flyover(fraction: number | null) {
   flight = fraction === null ? null : clamp(fraction);
 }
 let focusTree = -1;
+let figures = [...snowmen],
+  focusSnow: XY | undefined,
+  snow = 0,
+  aiming = false;
+type Shot = {
+  start: number;
+  from: XY;
+  to: XY;
+  victim?: Point;
+  smash?: boolean;
+};
+let shots: Shot[] = [];
+const rebuilding = new Map<XY, number>();
+function restoreSnowmen() {
+  for (const [p, ready] of rebuilding) {
+    if (t < ready) continue;
+    const overlaps = (a: XY, dx: number, dy: number) =>
+      Math.abs(p.x - a.x) < dx && Math.abs(p.y - a.y) < dy;
+    if (
+      party.some((a) => overlaps(a, 21, 34)) ||
+      figures.some((a) => overlaps(a, 24, 38)) ||
+      builds.some((a) => overlaps(a, widthFor(a.type) + 13, 38))
+    )
+      continue;
+    figures.push(p);
+    rebuilding.delete(p);
+    refresh();
+    for (const a of party) if (a.path.length) plan(a, a.tx, a.ty);
+  }
+}
+export const balls = () => snow;
+export function aim() {
+  aiming = snow > 0;
+  if (aiming) {
+    focusSnow = undefined;
+    focusTree = -1;
+    arrive = null;
+  }
+  return aiming;
+}
+export const isAiming = () => aiming;
+function nearby(p: XY) {
+  return selected.some(
+    (i) => Math.hypot(party[i].x - p.x, party[i].y - p.y) < 32,
+  );
+}
+export function snowSpot() {
+  if (placing || aiming || focusTree >= 0) return;
+  const p = focusSnow ?? figures.find(nearby);
+  if (!p || !nearby(p)) return;
+  return {
+    left: ((p.x + Math.round(w / 2 - horizontal)) * innerWidth) / w,
+    top: ((p.y - 31 - Math.round(cam - h * 0.47)) * innerHeight) / h,
+  };
+}
+export function breakSnowman() {
+  const p = focusSnow ?? figures.find(nearby);
+  if (!p || !snowSpot() || !figures.includes(p)) return false;
+  if (snowmen.includes(p)) rebuilding.set(p, t + 120);
+  figures = figures.filter((other) => other !== p);
+  focusSnow = undefined;
+  shots.push({ start: t, from: p, to: { x: p.x, y: p.y - 9 }, smash: true });
+  snow += 3;
+  refresh();
+  return true;
+}
+function toss(x: number, y: number) {
+  const victim = party.find(
+    (p) => Math.abs(p.x - x) < 10 && y >= p.y - 29 && y <= p.y + 3,
+  );
+  const a = party[selected.find((i) => party[i] !== victim) ?? selected[0]];
+  shots.push({ start: t, from: { x: a.x, y: a.y - 14 }, to: { x, y }, victim });
+  snow--;
+  aiming = false;
+}
+function hitTime(p: Point) {
+  const hit = shots.find((s) => s.victim === p && t >= s.start + 0.54);
+  return hit ? Math.max(0, 1 - (t - hit.start - 0.54) * 3) : 0;
+}
+function snowEffects() {
+  shots = shots.filter((s) => t - s.start < 1.4);
+  for (const shot of shots) {
+    const { start, from, to, victim, smash } = shot;
+    const age = t - start;
+    const x = victim ? victim.x : to.x,
+      y = victim ? victim.y - 14 : to.y;
+    if (!smash && age < 0.54) {
+      for (let j = 4; j >= 0; j--) {
+        const q = Math.max(0, (age - j * 0.021) / 0.54);
+        const u = from.x + (x - from.x) * q,
+          v =
+            from.y + (y - from.y) * q - 4 * q * (1 - q) * Math.min(50, h * 0.2);
+        if (j) r(u, v, 2, 2, "#e1faffaf");
+        else {
+          snowball(u, v, 3);
+        }
+      }
+      continue;
+    }
+    const q = (age - (smash ? 0 : 0.54)) / 0.78;
+    if (q > 1) continue;
+    c.save();
+    c.globalAlpha = 1 - q * q;
+    for (let j = 0; j < (smash ? 36 : 18); j++) {
+      const dx = Math.cos(j * 2.4) * (smash ? 35 : 18),
+        dy = 10 + ((j * 19) % 26);
+      const size = (j % 3) + 1;
+      r(
+        x + dx * q,
+        y - dy * q * (smash ? 3 : 2) + 70 * q * q,
+        size,
+        size,
+        j % 4 ? "#ffffff" : "#99c9ff",
+      );
+    }
+    if (smash) {
+      r(x + 27 * q, y - 12 - 52 * q + 83 * q * q, 9, 5, ink);
+      r(x - 24 * q, y - 45 * q + 65 * q * q, 6, 2, "#ff8624");
+      for (const offset of [-1, 0, 1]) {
+        const u = x + offset * 16 * q,
+          v = y - 78 * q + 74 * q * q + Math.abs(offset) * 6;
+        snowball(u, v, 4);
+      }
+    }
+    c.restore();
+  }
+}
+
 export function select(ids: number[]) {
   selected = ids;
   horizontal = Math.max(-margin, Math.min(margin, party[ids[0]].tx));
@@ -541,6 +675,11 @@ export function reset(n: number, m: number) {
   flight = null;
   ping = -Infinity;
   cam = goal = m * 175;
+  rebuilding.clear();
+  snow = 0;
+  figures = [...snowmen];
+  shots = [];
+  focusSnow = undefined;
   wood = 0;
   builds = [];
   cut.clear();
@@ -567,6 +706,7 @@ function move(x: number, y: number, trunk?: XY) {
       );
     else plan(party[id], tx, ty);
   });
+  focusSnow = undefined;
   ping = t;
   goal = y;
   arrive = null;
@@ -593,12 +733,16 @@ function refresh() {
   radius = Math.max(radius, extent() + 20, 176);
   plants = forest(radius);
   ids = plants.trees.map((_, i) => i);
-  land = terrain(radius, plants.trees, plants.bushes, cut, builds);
+  land = terrain(radius, plants.trees, plants.bushes, cut, builds, figures);
 }
 const trees = (i: number) => plants.trees[i];
 const treeHeight = (i: number) => Math.round(62 * (0.65 + (i % 4) * 0.1));
 export function point(e: MouseEvent, open: (i: number) => void) {
   let { x, y } = coords(e);
+  if (aiming) {
+    toss(x, y);
+    return;
+  }
   if (placing) {
     candidate = { x, y };
     locked = true;
@@ -609,6 +753,16 @@ export function point(e: MouseEvent, open: (i: number) => void) {
       open(i);
       return;
     }
+  }
+  const figure = figures.find(
+    (p) => Math.abs(x - p.x) <= 13 && y >= p.y - 28 && y <= p.y + 11,
+  );
+  if (figure) {
+    move(figure.x, figure.y, figure);
+    plan(party[selected[0]], figure.x + (figure.x > 0 ? -23 : 23), figure.y);
+    focusSnow = figure;
+    horizontal = Math.max(-margin, Math.min(margin, figure.x));
+    return;
   }
   const id = [...ids].reverse().find((i) => {
     let b = trees(i);
@@ -638,7 +792,7 @@ function near(id: number) {
   );
 }
 export function chopSpot() {
-  if (placing) return;
+  if (placing || aiming || focusSnow) return;
   const id = focusTree >= 0 ? focusTree : ids.find(near);
   if (id === undefined || !near(id)) return;
   const p = trees(id);
@@ -651,22 +805,31 @@ export function chopSpot() {
   };
 }
 export function chop(id: number) {
-  if (!near(id) || placing) return;
+  if (!trees(id) || !near(id) || placing) return;
   cut.add(id);
   wood += 3;
   refresh();
   focusTree = -1;
+  return true;
 }
 let placing = "",
   locked = false,
   candidate: { x: number; y: number } | undefined;
 export function cancel() {
+  aiming = false;
   placing = "";
   candidate = undefined;
   locked = false;
 }
 export function startBuild(type: string) {
-  if (wood < (type === "Cabin" ? 3 : 1)) return false;
+  if (
+    type === "Snowman"
+      ? snow < 5
+      : type === "Igloo"
+        ? snow < 10
+        : wood < (type === "Cabin" ? 3 : 1)
+  )
+    return false;
   cancel();
   placing = type;
   arrive = null;
@@ -677,18 +840,20 @@ export function hover(e: MouseEvent) {
   if (placing && !locked && (e as PointerEvent).pointerType !== "touch")
     candidate = coords(e);
 }
-const widthFor = (kind: string) => (kind === "Cabin" ? 21 : 8);
+const widthFor = (kind: string) =>
+  kind === "Cabin" || kind === "Igloo" ? 21 : kind === "Snowman" ? 11 : 8;
 function valid(x: number, y: number) {
   const a = widthFor(placing),
-    b = placing === "Cabin" ? 13 : 6;
+    b = placing === "Campfire" ? 6 : 13;
   if (Math.abs(x) + a >= extent() || y < -85 || y > 2010) return false;
   for (let v = y - b; v <= y + b; v++)
     if (Math.abs(x - 19 * Math.sin(v * 0.018)) <= 22 + a) return false;
   const overlaps = (u: number, v: number, rx: number, ry: number) =>
     Math.abs(x - u) < a + rx && Math.abs(y - v) < b + ry;
   if (
+    figures.some((p) => overlaps(p.x, p.y, 12, 15)) ||
     builds.some((p) =>
-      overlaps(p.x, p.y, widthFor(p.type) + 2, p.type === "Cabin" ? 15 : 7),
+      overlaps(p.x, p.y, widthFor(p.type) + 2, p.type === "Campfire" ? 7 : 15),
     )
   )
     return false;
@@ -701,8 +866,8 @@ function valid(x: number, y: number) {
     party.some(
       (p) =>
         Math.abs(p.x - x) < a + 10 &&
-        p.y >= y - (placing === "Cabin" ? 39 : 16) &&
-        p.y <= y + 9,
+        p.y >= y - (placing === "Campfire" ? 16 : 39) &&
+        p.y <= y + (placing === "Snowman" ? 18 : 9),
     )
   )
     return false;
@@ -718,8 +883,7 @@ function valid(x: number, y: number) {
       overlaps(side * 49, v - 3, 6, 7)
     )
       return false;
-    if ([0, 1, 11].includes(i) && overlaps(-side * 54, v + 91, 10, 9))
-      return false;
+
     if (i % 3 === 1) {
       if (Math.abs(y - v - 117) < b + 23) return false;
     } else if (i % 3 === 0 && overlaps(side * 70, v + 118, 25, 15))
@@ -736,10 +900,13 @@ export function placement() {
 }
 export function place() {
   if (!candidate || !placement()?.ready) return false;
-  builds.push({ ...candidate, type: placing });
+  if (placing === "Snowman") figures.push({ ...candidate });
+  else builds.push({ ...candidate, type: placing });
   refresh();
   for (const a of party) if (a.path.length) plan(a, a.tx, a.ty);
-  wood -= placing === "Cabin" ? 3 : 1;
+  if (placing === "Snowman" || placing === "Igloo")
+    snow -= placing === "Snowman" ? 5 : 10;
+  else wood -= placing === "Cabin" ? 3 : 1;
   cancel();
   return true;
 }
@@ -751,11 +918,13 @@ function overlay(top: number) {
   if (!candidate) return;
   const { x, y } = candidate,
     a = widthFor(placing),
-    b = placing === "Cabin" ? 13 : 6,
+    b = placing === "Campfire" ? 6 : 13,
     ok = valid(x, y);
   c.save();
   c.globalAlpha = 0.72;
-  if (placing === "Cabin") cabin(x, y, 0.56);
+  if (placing === "Snowman") snowmanSprite(x, y);
+  else if (placing === "Igloo") igloo(x, y);
+  else if (placing === "Cabin") cabin(x, y, 0.56);
   else {
     glow(x, y, 18);
     r(x - 6, y, 13, 3, "#643931");
@@ -798,42 +967,64 @@ function meadow(top: number) {
     }
   }
 }
+function igloo(x: number, y: number) {
+  for (let row = 0; row < 5; row++) {
+    const half = Math.round(Math.sqrt(400 - (row * 4 + 1) ** 2));
+    r(x - half, y - row * 4 - 4, half * 2, 5, "#769bc8");
+    r(x - half + 1, y - row * 4 - 4, half * 2 - 3, 4, "#e8faff");
+    for (let j = -half + 4 + (row % 2) * 4; j < half - 2; j += 9)
+      r(x + j, y - row * 4 - 4, 1, 4, "#aacde8");
+  }
+  r(x - 7, y - 9, 15, 11, "#aacde8");
+  r(x - 5, y - 11, 11, 13, "#fff");
+  r(x - 4, y - 7, 9, 9, ink);
+  r(x - 2, y - 9, 5, 2, ink);
+  r(x - 3, y - 2, 7, 3, "#faad53");
+  glow(x, y - 2, 11);
+}
+function snowmanSprite(a: number, b: number) {
+  for (let j of [0, 1]) {
+    let rad = 10 - j * 3;
+    for (let q = -rad; q <= rad; q++) {
+      let l = Math.round(Math.sqrt(rad * rad - q * q));
+      r(a - l, b + q - j * 14, l * 2 + 1, 1, "#789ad1");
+      r(a - l, b + q - j * 14, l * 2 - 1, 1, "#fffefe");
+    }
+  }
+  r(a - 6, b - 21, 13, 2, ink);
+  r(a - 4, b - 27, 9, 6, ink);
+  r(a - 3, b - 16, 2, 2, ink);
+  r(a + 2, b - 16, 2, 2, ink);
+  r(a, b - 13, 6, 2, "#ee7938");
+  r(a - 7, b - 9, 15, 3, "#e74b4d");
+  r(a + 4, b - 9, 3, 10, "#e74b4d");
+  for (let j = -4; j < 6; j += 4) r(a - 1, b + j, 2, 2, ink);
+}
+
 function scenery(top: number) {
+  for (const p of figures)
+    if (p.y >= top - 12 && p.y <= top + h + 28) snowmanSprite(p.x, p.y);
+
   for (let i = 0; i < 12; i++) {
     let y = i * 175;
     if (y < top - 185 || y > top + h + 65) continue;
     let side = i % 2 ? -1 : 1,
       x = side * 49;
 
-    r(x - 2, y - 31, 4, 34, ink);
-    r(x - 5, y - 1, 10, 3, ink);
-    r(x - 6, y - 41, 12, 13, ink);
-    r(x - 4, y - 39, 8, 9, gold);
-    r(x - 3, y - 38, 6, 6, white);
-    r(x - 8, y - 42, 16, 2, ink);
-    r(x - 4, y - 45, 8, 3, ink);
-    r(x - 1, y - 47, 2, 2, ink);
-    glow(x, y - 35, 37);
-    glow(x, y - 35, 12);
-    const snowman = snowmen.find((p) => p.y === y + 91);
-    if (snowman) {
-      const { x: a, y: b } = snowman;
-      for (let j of [0, 1]) {
-        let rad = 10 - j * 3;
-        for (let q = -rad; q <= rad; q++) {
-          let l = Math.round(Math.sqrt(rad * rad - q * q));
-          r(a - l, b + q - j * 14, l * 2 + 1, 1, "#789ad1");
-          r(a - l, b + q - j * 14, l * 2 - 1, 1, "#fffefe");
-        }
-      }
-      r(a - 6, b - 21, 13, 2, ink);
-      r(a - 4, b - 27, 9, 6, ink);
-      r(a - 3, b - 16, 2, 2, ink);
-      r(a + 2, b - 16, 2, 2, ink);
-      r(a, b - 13, 6, 2, "#ee7938");
-      r(a - 7, b - 9, 15, 3, "#e74b4d");
-      r(a + 4, b - 9, 3, 10, "#e74b4d");
-      for (let j = -4; j < 6; j += 4) r(a - 1, b + j, 2, 2, ink);
+    const obscured = party.some(
+      (a) => Math.abs(a.x - x) < 12 && a.y >= y - 52 && a.y <= y + 23,
+    );
+    if (!obscured) {
+      r(x - 2, y - 31, 4, 34, ink);
+      r(x - 5, y - 1, 10, 3, ink);
+      r(x - 6, y - 41, 12, 13, ink);
+      r(x - 4, y - 39, 8, 9, gold);
+      r(x - 3, y - 38, 6, 6, white);
+      r(x - 8, y - 42, 16, 2, ink);
+      r(x - 4, y - 45, 8, 3, ink);
+      r(x - 1, y - 47, 2, 2, ink);
+      glow(x, y - 35, 37);
+      glow(x, y - 35, 12);
     }
     if (rivers.includes(y + 117)) {
       let a = y + 104;
@@ -945,6 +1136,7 @@ function trail(top: number) {
   star(a.tx, a.ty, 1);
 }
 function map(heroes: Hero[], done: number[], dt: number) {
+  if (rebuilding.size) restoreSnowmen();
   let max = 0;
   for (let [i, a] of party.entries()) {
     const next = a.path[0];
@@ -1041,7 +1233,8 @@ function map(heroes: Hero[], done: number[], dt: number) {
   scenery(top);
   trail(top);
   for (let b of builds)
-    if (b.type === "Cabin") cabin(b.x, b.y, 0.56, season(b.y) % 4 === 0);
+    if (b.type === "Igloo") igloo(b.x, b.y);
+    else if (b.type === "Cabin") cabin(b.x, b.y, 0.56, season(b.y) % 4 === 0);
     else {
       glow(b.x, b.y, 24);
       r(b.x - 6, b.y, 13, 3, "#643931");
@@ -1077,7 +1270,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
       .forEach(({ a, i }) =>
         person(
           a.x,
-          a.y,
+          a.y - 6 * Math.sin(hitTime(a) * Math.PI),
           heroes[i],
           Math.hypot(a.tx - a.x, a.ty - a.y) > 1,
           selected.includes(i),
@@ -1085,6 +1278,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
           a.ty < a.y - 1,
         ),
       );
+  snowEffects();
   overlay(top);
   c.restore();
 }
@@ -1154,5 +1348,94 @@ export function render(
       r(x, y, 1, light ? 2 : 5, light ? "#deefff77" : "#deefffaa");
       if (storm) r(x + 1, y + 5, 1, 4, "#deefff88");
     }
+  }
+}
+
+function disk(x: number, y: number, radius: number, color: string) {
+  for (let dy = -radius; dy <= radius; dy++) {
+    const dx = Math.round(Math.sqrt(radius * radius - dy * dy));
+    r(x - dx, y + dy, dx * 2 + 1, 1, color);
+  }
+}
+function snowball(x: number, y: number, size: number) {
+  disk(x, y, size, "#4375b2");
+  disk(x, y, size - 1, "#86bef5");
+  disk(x - 1, y - 1, size - 2, "#c8ebff");
+  if (size < 6) return;
+  disk(x - 2, y - 3, size - 4, "#f1fbff");
+  disk(x - 4, y - 5, 6, "#fff");
+  r(x + 4, y - 6, 2, 2, "#d1ebfa");
+  r(x + 7, y - 3, 1, 1, "#a3cef3");
+  r(x - 6, y + 5, 2, 1, "#b6dafe");
+  r(x + 5, y + 7, 2, 2, "#e8fbff");
+}
+function logSprite(x: number, y: number) {
+  for (let j = 25; j >= 0; j--)
+    disk(x + j, y - Math.round(j * 0.52), 11, "#422236");
+  for (let j = 23; j >= 0; j--) {
+    const u = x + j,
+      v = y - Math.round(j * 0.52);
+    disk(u, v, 10, "#6b2e26");
+    disk(u, v - 2, 8, "#a64526");
+    disk(u, v - 4, 6, "#cb652d");
+    disk(u, v - 6, 3, "#f39945");
+  }
+  for (let j = 0; j < 22; j++) {
+    const u = x + 8 + j,
+      v = y - Math.round(j * 0.52);
+    if (j < 15) r(u, v - 10, 1, 1, "#ffd171");
+    if (j > 4 && j < 18) r(u, v - 6, 1, 1, "#913820");
+    if (j > 9) r(u, v - 2, 1, 2, "#713024");
+    if (j < 12) r(u, v + 1, 1, 1, "#e17d36");
+  }
+}
+function logEnd(x: number, y: number) {
+  disk(x, y, 11, "#422236");
+  disk(x, y, 9, "#f59b4e");
+  disk(x, y - 1, 8, "#ffda82");
+  disk(x, y, 6, "#c76732");
+  disk(x, y, 5, "#ffbe63");
+  disk(x + 1, y, 3, "#d17438");
+  disk(x + 1, y, 1, "#ffe096");
+  r(x - 8, y - 4, 4, 1, "#a74c2d");
+  r(x + 5, y + 5, 2, 2, "#a74c2d");
+}
+
+export function rewardSprite(kind: string) {
+  const b = document.createElement("canvas");
+  b.width = 80;
+  b.height = 72;
+  const old = c;
+  try {
+    c = b.getContext("2d")!;
+    if (kind === "logs") {
+      logSprite(39, 51);
+      logSprite(15, 51);
+      logSprite(27, 30);
+      logEnd(39, 51);
+      logEnd(15, 51);
+      logEnd(27, 30);
+    }
+    if (kind === "balls") {
+      snowball(24, 49, 15);
+      snowball(56, 49, 15);
+      snowball(40, 22, 15);
+    }
+    if (kind === "tree") tree(40, 66, 0.98, true, true);
+    if (kind === "snow") snowmanSprite(40, 49);
+    if (kind === "Cabin") cabin(40, 63, 0.85, true);
+    if (kind === "Igloo") igloo(40, 46);
+    if (kind === "fire") {
+      glow(40, 37, 30);
+      r(27, 48, 26, 5, "#915138");
+      for (let j = -10; j <= 10; j++) {
+        const n = 28 - Math.abs(j) * 2 + Math.sin(j) * 4;
+        r(40 + j, 48 - n, 1, n, "#ff6e37");
+        r(40 + j, 48 - n * 0.55, 1, n * 0.55, gold);
+      }
+    }
+    return b.toDataURL();
+  } finally {
+    c = old;
   }
 }

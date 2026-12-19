@@ -72,6 +72,7 @@ export function minimap(done: number[]) {
   function drawLand({
     plants,
     cut,
+    figures,
     builds,
   }: ReturnType<typeof world.position>) {
     for (let j = 0; j < 100; j++) {
@@ -116,10 +117,19 @@ export function minimap(done: number[]) {
       rect(x - 1, y, 2, 3, "#ffe5a0");
     }
     for (const p of cabins) house(X(p.x), Y(p.y));
+    for (const p of figures) {
+      const x = X(p.x),
+        y = Y(p.y);
+      rect(x - 1, y - 2, 3, 5, "#fff");
+      rect(x - 1, y, 3, 1, "#e44a43");
+    }
     for (const p of builds) {
       const x = X(p.x),
         y = Y(p.y);
-      if (p.type === "Cabin") house(x, y);
+      if (p.type === "Igloo") {
+        rect(x - 3, y - 2, 7, 5, "#ecfbff");
+        rect(x - 1, y, 3, 3, "#324675");
+      } else if (p.type === "Cabin") house(x, y);
       else {
         rect(x - 2, y - 2, 5, 5, "#cd4024");
         rect(x - 1, y - 3, 3, 4, "#ffdf67");
@@ -141,6 +151,7 @@ export function minimap(done: number[]) {
       state.plants.trees.length,
       state.cut.size,
       state.builds.length,
+      state.figures.length,
       ...done,
     ].join();
     if (key !== background) {

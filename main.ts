@@ -481,12 +481,56 @@ function persist() {
   if (progress) localStorage.setItem(progress, JSON.stringify({ done, seen }));
 }
 let drawMini: (() => void) | undefined;
+function snowMenu() {
+  const amount = world.balls();
+  const card = (action: string, label: string, sprite: string, cost: number) =>
+    btn(
+      action,
+      `<img alt="" src="${world.rewardSprite(sprite)}"><span>${T(label)}</span><b>❄ ${cost}</b>`,
+      "",
+      amount < cost ? "disabled" : "",
+    );
+  root.insertAdjacentHTML(
+    "beforeend",
+    `<dialog class="snowMenu"><h2>${T("Snowballs")} · ${amount}</h2><div>${card("makeSnow", "Snowman", "snow", 5)}${card("igloo", "Igloo", "Igloo", 10)}</div>${btn("aim", T("Throw a snowball"), "gold", amount ? "" : "disabled")}${btn("closeSnow", T("Cancel"))}</dialog>`,
+  );
+  const dialog = $<HTMLDialogElement>(".snowMenu");
+  dialog.onclose = () => dialog.remove();
+  dialog.showModal();
+}
+function reward(snow: boolean) {
+  const flag = "our-year-found-" + (snow ? "snow" : "wood");
+  if (sessionStorage.getItem(flag)) return;
+  const sprite = (name: string) =>
+    `<img alt="" src="${world.rewardSprite(name)}">`;
+  const hero = (i: number) =>
+    `<img alt="" src="${world.portrait(gift.heroes[i])}">`;
+  const demo = snow
+    ? `<div class="snowDemo">${hero(selected[0])}<i></i>${gift.heroes.length > 1 ? hero((selected[0] + 1) % gift.heroes.length) : sprite("tree")}</div>`
+    : `<div class="woodDemo">${sprite("Cabin")}${sprite("fire")}</div>`;
+  root.insertAdjacentHTML(
+    "beforeend",
+    `<dialog class="reward ${snow ? "frost" : "amber"}"><div class="rewardBody">
+ <div class="findIcon">${sprite(snow ? "balls" : "logs")}</div>
+ <h2>${T(snow ? "You found snowballs!" : "You found wood!")}</h2>
+ <strong>+3 ${T(snow ? "Snowballs" : "Wood")}</strong>
+ ${demo}
+ <p>${T(snow ? "Tap ❄, choose Throw a snowball, then tap a family member, tree, bush or the ground." : "Build a cabin for 3 wood or light a campfire for 1.")}</p>
+ ${snow ? `<p>${T("Build a snowman for 5 snowballs or an igloo for 10.")}</p>` : ""}
+ ${btn("closeReward", T("Got it"), "gold")}
+ </div></dialog>`,
+  );
+  const dialog = $<HTMLDialogElement>(".reward");
+  dialog.onclose = () => dialog.remove();
+  dialog.showModal();
+  sessionStorage.setItem(flag, "1");
+}
 function hud() {
   world.cancel();
   mode = "map";
   show(`${btn("exit", "‹ Exit", "corner")}<div class="hud">${btn("list", "Months " + done.length + "/12")}</div>
 <canvas id="mini" width="200" height="200" aria-label="Map"></canvas><button id="chop" hidden data-a="chop">Chop</button><div class="dock gameDock">${controls()}<div class="row portraits">${btn("all", "All", selected.length === gift.heroes.length ? "active" : "")}${gift.heroes.map((p, i) => btn("pick:" + i, `<img class="mini" src="${world.portrait(p)}">` + `<span translate=no>${esc(p.name || (roles.includes(p.role) ? T(p.role) : p.role) || String(i + 1))}</span>`, selected.includes(i) ? "active" : "", 'title="' + esc(p.name || p.role) + '"')).join("")}</div>
-<button class="harvest" data-a="help"><b id="wood">Wood · 0</b><span>Tap a tree → Chop → +3 wood</span><small>${T("Chop")} +3</small></button>
+<div class="resources"><button class="harvest" data-a="help"><b id="wood">Wood · 0</b><span>Tap a tree → Chop → +3 wood</span><small>${T("Chop")} +3</small></button>${btn("snow", `❄ <b>${world.balls()}</b>`, "snowCount", `aria-label="${T("Snowballs")}" ${world.balls() ? "" : "hidden"}`)}</div>
 <div class="row construction">${btn("build", "Cabin · 3 wood")}${btn("fire", "Campfire · 1 wood")}</div>
 <div class="row travel">${btn("prev", "◀")}${btn("next", done.length === 12 ? "Finale" : "Open · " + months[month], "gold", 'id="next"')}${btn("forward", "▶")}</div></div>`);
   drawMini = minimap(done);
@@ -846,11 +890,35 @@ root.onclick = async (e) => {
         toast("Tap a tree and walk up to it. Choose Chop for 3 wood.");
         break;
       case "chop":
-        world.chop(Number(el.dataset.tree));
+        if (el.dataset.snow === "yes") {
+          if (world.breakSnowman()) reward(true);
+        } else if (world.chop(Number(el.dataset.tree))) reward(false);
         break;
+      case "closeReward":
+      case "closeSnow":
+        el.closest("dialog")?.close();
+        break;
+      case "snow":
+        snowMenu();
+        break;
+      case "aim":
+        if (world.aim())
+          show(
+            `<div class="hud"><button id="hint">Tap a target</button></div><div class="dock" id="aiming">${btn("map", "Cancel")}</div>`,
+          );
+        break;
+      case "makeSnow":
+      case "igloo":
       case "build":
       case "fire": {
-        const type = a === "build" ? "Cabin" : "Campfire";
+        const type =
+          a === "igloo"
+            ? "Igloo"
+            : a === "makeSnow"
+              ? "Snowman"
+              : a === "build"
+                ? "Cabin"
+                : "Campfire";
         toast("");
         if (!world.startBuild(type)) {
           toast("Tap a tree to walk over and collect wood");
@@ -895,7 +963,7 @@ window.onkeydown = (e) => {
     $(".chooser").remove();
     return;
   }
-  if (e.key === "Escape" && world.placement()) hud();
+  if (e.key === "Escape" && (world.placement() || world.isAiming())) hud();
   if (mode === "viewer") {
     let i =
       slide + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0);
@@ -965,15 +1033,25 @@ function frame(t: number) {
       done,
       weather,
     );
+    if ($("#aiming") && !world.isAiming()) hud();
     if ($("#mini")) drawMini?.();
+    const stock = $(".snowCount");
+    if (stock) {
+      stock.hidden = !world.balls();
+      if (stock.textContent !== "❄ " + world.balls())
+        stock.textContent = "❄ " + world.balls();
+    }
     const chop = $<HTMLButtonElement>("#chop");
     if (chop) {
-      const spot = world.chopSpot();
+      const snow = world.snowSpot();
+      const spot = snow ?? world.chopSpot();
       chop.hidden = !spot;
       if (spot) {
         chop.style.left = spot.left + "px";
         chop.style.top = spot.top + "px";
-        chop.dataset.tree = String(spot.id);
+        chop.dataset.snow = snow ? "yes" : "no";
+        chop.textContent = T(snow ? "Break" : "Chop");
+        chop.dataset.tree = "id" in spot ? String(spot.id) : "";
       }
     }
     const place = $<HTMLButtonElement>("#place"),
