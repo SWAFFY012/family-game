@@ -10,6 +10,7 @@
   "dependencies": {
     "@fontsource/press-start-2p": "^5.3.1",
     "@fontsource/rubik": "^5.3.1",
+    "@vercel/blob": "^3.0.0",
     "sharp": "0.34.5"
   },
   "devDependencies": {

@@ -128,6 +128,12 @@ async function api(path: string, data?: unknown) {
           body: data instanceof Blob ? data : JSON.stringify(data),
         },
   );
+  if (!res.headers.get("content-type")?.includes("application/json"))
+    throw Error(
+      res.status === 413
+        ? "File too large"
+        : "Game service unavailable. Please try again.",
+    );
   const json = await res.json();
   revision = res.headers.get("x-draft") || revision;
   if (!res.ok) throw Error(json.error || "Server error");
@@ -323,7 +329,7 @@ ${Object.entries(styles)
     )}</select></div>
     ${grid(true)}
     <div class="bar"><b>${new Date(gift.year, month, day).toLocaleDateString(tr ? "tr-TR" : "en", { day: "numeric", month: "long" })}</b>${file("photos", "+ Add photos")}</div>
-    ${files}<p><small>Choose a day to add photos · JPG, PNG, WebP · 8 MB after compression · 300 MB per game · ${gift.photos.length} of 1000</small></p>`;
+    ${files}<p><small>Choose a day to add photos · JPG, PNG, WebP · ${location.hostname.endsWith(".vercel.app") ? 4 : 8} MB after compression · 300 MB per game · ${gift.photos.length} of 1000</small></p>`;
   }
   if (tab === 2)
     block = `<div class="bar"><h3>Finale photos</h3>${file("extras", "+ Upload for finale")}</div>
@@ -334,7 +340,7 @@ ${Object.entries(styles)
 <div class="row">Shape <select data-field="shape">${opt(["Heart", "Tree", "Star"], gift.shape)}</select>
 Background <select data-field="bg">${opt(["Night", "Sunset", "Aurora", ...scenes], gift.bg)}</select>
 <select data-field="still">${opt(["Animated", "Still"], gift.still || "Animated")}</select> Music <select data-field="music">${opt(tracks, gift.music)}</select></div>
-<div class="block row">${gift.cover ? '<img width="60" src="' + media(gift.cover) + '">' + btn("nocover", "Remove background") : file("cover", "Upload background")}${gift.track ? btn("playcustom", "Play MP3") + btn("notrack", "Remove MP3") : file("track", "Upload MP3 up to 15 MB")}<small>Uploaded files replace the defaults.</small></div>${btn("final", "Preview finale", "gold")}`;
+<div class="block row">${gift.cover ? '<img width="60" src="' + media(gift.cover) + '">' + btn("nocover", "Remove background") : file("cover", "Upload background")}${gift.track ? btn("playcustom", "Play MP3") + btn("notrack", "Remove MP3") : file("track", location.hostname.endsWith(".vercel.app") ? "Upload MP3 up to 4 MB" : "Upload MP3 up to 15 MB")}<small>Uploaded files replace the defaults.</small></div>${btn("final", "Preview finale", "gold")}`;
   if (tab === 3)
     block = `<h3>Your family gift</h3><p>Anyone with the link can see the published photos. Only you can see your draft. Local links work on this computer only.</p>
 ${link ? `<input id="link" readonly value="${location.origin}/?gift=${encodeURIComponent(link)}"><p>${btn("copy", "Copy link")} ${btn("revoke", "Revoke link")}</p><p>Publishing an update resets guest progress.</p>` : ""}
@@ -362,6 +368,8 @@ async function upload(file: File, a: string) {
       ),
     );
   }
+  if (location.hostname.endsWith(".vercel.app") && blob.size > 4 * 1024 * 1024)
+    throw Error("Maximum file size is 4 MB");
   return (await api("upload", blob)).id;
 }
 root.oninput = (e) => {

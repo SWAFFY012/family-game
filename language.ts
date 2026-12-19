@@ -130,6 +130,10 @@ const words: Record<string, string> = {
   "Remove background": "Arka planı kaldır",
   "Upload background": "Arka plan yükle",
   "Remove MP3": "MP3’ü kaldır",
+  "Game service unavailable. Please try again.":
+    "Oyun hizmetine erişilemiyor. Lütfen tekrar deneyin.",
+  "Maximum file size is 4 MB": "En fazla 4 MB yükleyebilirsiniz.",
+  "Upload MP3 up to 4 MB": "MP3 yükle (en fazla 4 MB)",
   "Upload MP3 up to 15 MB": "MP3 yükle (en fazla 15 MB)",
   "Uploaded files replace the defaults.":
     "Yüklenen dosyalar varsayılanların yerine kullanılır.",
@@ -239,8 +243,8 @@ export function T(s: string) {
     .replace(/^Who's coming along\?/, "Kimler geliyor?")
     .replace(/ · photos /, " · fotoğraf ")
     .replace(
-      /^Choose a day to add photos .* · (\d+) of 1000$/,
-      "Gün seç · JPG, PNG, WebP · Sıkıştırılmış boyut 8 MB · Oyun başına 300 MB · $1 / 1000",
+      /^Choose a day to add photos .* (\d+) MB .* · (\d+) of 1000$/,
+      "Gün seç · JPG, PNG, WebP · Sıkıştırılmış boyut $1 MB · Oyun başına 300 MB · $2 / 1000",
     );
 }
 export function localize(el: Element) {
