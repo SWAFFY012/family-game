@@ -554,6 +554,8 @@ type Point = {
   path: XY[];
   tracks: { x: number; y: number; time: number }[];
   stride: number;
+  walkingTime: number;
+  remote: boolean;
   foot: number;
   x: number;
   y: number;
@@ -795,17 +797,25 @@ function snowEffects() {
   }
 }
 
+function visible(a: Point) {
+  const top = cam - h * 0.47;
+  return Math.abs(a.x - horizontal) <= w / 2 && a.y >= top && a.y - 29 <= top + h;
+}
 export function select(ids: number[]) {
   selected = ids;
-  horizontal = Math.max(-margin, Math.min(margin, party[ids[0]].tx));
-  goal = party[ids[0]].ty;
+  if (visible(party[ids[0]])) {
+    goal = cam;
+    return;
+  }
+  horizontal = Math.max(-margin, Math.min(margin, party[ids[0]].x));
+  goal = party[ids[0]].y;
 }
 export function reset(n: number, m: number) {
   returning.clear();
   fright = 0;
   party = Array.from({ length: n }, (_, j) => {
     const p = target(0, m * 175 + 38, j, n);
-    return { ...p, x: p.tx, y: p.ty, path: [], tracks: [], stride: 0, foot: 1 };
+    return { ...p, x: p.tx, y: p.ty, path: [], tracks: [], stride: 0, foot: 1, walkingTime: 0, remote: false };
   });
   select(party.map((_, i) => i));
   horizontal = 0;
@@ -841,6 +851,9 @@ function plan(a: Point, x: number, y: number, reroute = false) {
 }
 function move(x: number, y: number, trunk?: XY) {
   selected.forEach((id, j) => {
+    const hero = party[id];
+    if (!hero.path.length) hero.walkingTime = 0;
+    hero.remote = !visible(hero);
     const { tx, ty } = target(x, y, j, selected.length);
     const [dx, dy] = offsets[j];
     if (trunk)
@@ -853,13 +866,14 @@ function move(x: number, y: number, trunk?: XY) {
   });
   focusSnow = undefined;
   ping = t;
-  goal = y;
+  goal = cam;
   arrive = null;
   focusTree = -1;
 }
 export function visit(i: number, cb: () => void) {
   horizontal = 0;
   move(0, sign(i).y + 34);
+  goal = sign(i).y + 34;
   arrive = cb;
 }
 function coords(e: MouseEvent) {
@@ -913,7 +927,6 @@ export function point(e: MouseEvent, open: (i: number) => void) {
     move(figure.x, figure.y, figure);
     plan(party[selected[0]], figure.x + (figure.x > 0 ? -23 : 23), figure.y);
     focusSnow = figure;
-    horizontal = Math.max(-margin, Math.min(margin, figure.x));
     return;
   }
   const id = [...ids].reverse().find((i) => {
@@ -928,9 +941,6 @@ export function point(e: MouseEvent, open: (i: number) => void) {
   if (id !== undefined) {
     const p = trees(id);
     move(p.x, p.y, p);
-    if (Math.abs(p.x - horizontal) > w / 2 - 19)
-      horizontal = Math.max(-margin, Math.min(margin, p.x));
-    goal = p.y - Math.max(0, treeHeight(id) + 30 - h * 0.47);
     focusTree = id;
     return;
   }
@@ -1297,6 +1307,8 @@ function map(heroes: Hero[], done: number[], dt: number) {
   for (let [i, a] of party.entries()) {
     const next = a.path[0];
     if (!next) continue;
+    a.walkingTime += dt;
+    const ramp = clamp(a.walkingTime / 0.35);
     let dx = next.x - a.x,
       dy = next.y - a.y,
       d = Math.hypot(dx, dy),
@@ -1308,7 +1320,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
             ? 78
             : arrive
               ? Math.max(41, remaining * 1.9)
-              : tapSpeed(remaining)) *
+              : (a.remote ? tapSpeed(remaining) : 57.6) * ramp * (2 - ramp)) *
           (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );

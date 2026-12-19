@@ -388,28 +388,38 @@ test("every month board blocks the whole sprite and leaves the bridge exit open"
     }
   }
 });
-test("field taps keep the local pace, accelerate with distance and ease back near the destination", () => {
-  function firstStep(distance) {
-    draw(0, 600000);
-    const hero = world.position().party[0];
-    const y = hero.y;
-    world.point({ clientX: 198, clientY: 2 * (200 + y + distance) }, () =>
-      assert.fail(),
-    );
-    world.render(600050, family, "map", [], "Clear");
-    return Math.hypot(hero.x, hero.y - y);
-  }
-  const short = firstStep(35);
-  const medium = firstStep(100);
-  const far = firstStep(180);
-  assert.ok(short > 2.47 && short < 3.29);
-  assert.ok(short < medium && medium < far);
-  assert.ok(Math.abs(far / short - (180 * 3.9) / 57.6) < 0.001);
+test("visible walks ease in and repeated taps leave the viewport still", () => {
+  draw(0, 600000);
   const hero = world.position().party[0];
-  for (let i = 2; i <= 50; i++) {
-    const y = hero.y;
+  const y = hero.y;
+  world.pan(24, -60);
+  for (let i = 1; i <= 12; i++) {
+    if (i === 1 || i === 9)
+      world.point({ clientX: 222, clientY: 2 * (170 + y + 180) }, () => assert.fail());
+    const before = hero.y;
     world.render(600000 + i * 50, family, "map", [], "Clear");
-    if (hero.ty - y < 40) assert.ok(hero.y - y <= 3.29);
+    const step = hero.y - before;
+    assert.ok(step > 0 && step <= 3.29);
+    if (i === 1) assert.ok(step < 1);
+    if (i >= 8) assert.ok(step > 2);
+    assert.equal(world.position().center, 30);
+    assert.equal(world.position().horizontal, -12);
   }
-  assert.equal(hero.y, 218);
+});
+
+test("heroes outside a distant viewport run there and slow on approach", () => {
+  draw(0, 610000);
+  world.seek(700 / 1925);
+  const hero = world.position().party[0];
+  world.point({ clientX: 198, clientY: 476 }, () => assert.fail());
+  let fastest = 0;
+  for (let i = 1; i <= 100; i++) {
+    const y = hero.y;
+    world.render(610000 + i * 50, family, "map", [], "Clear");
+    fastest = Math.max(fastest, hero.y - y);
+    if (hero.ty - y < 40) assert.ok(hero.y - y <= 3.29);
+    assert.equal(world.position().center, 700);
+  }
+  assert.ok(fastest > 10);
+  assert.equal(hero.y, 738);
 });
