@@ -511,7 +511,15 @@ export function seek(fraction: number) {
 export function position() {
   return {
     camera: flight ?? clamp(cam / end),
-    party: party.map((a) => clamp(a.y / end)),
+    party,
+    builds,
+    plants,
+    cut,
+    end,
+    width: w,
+    height: h,
+    horizontal,
+    center: flight === null ? cam : flight * end,
   };
 }
 export function flyover(fraction: number | null) {

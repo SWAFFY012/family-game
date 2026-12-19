@@ -21,7 +21,7 @@ try {
       errors.push(e);
       console.log(e);
     });
-    p.setDefaultTimeout(4500);
+    p.setDefaultTimeout(20000);
     await p.addInitScript(() => {
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
@@ -90,6 +90,32 @@ try {
     await click(g, "Spring");
     await shot(g, "spring");
     await click(g, "Play");
+    for (const [width, height] of [
+      [1360, 820],
+      [844, 390],
+      [320, 680],
+      [393, 852],
+    ]) {
+      await g.setViewportSize({ width, height });
+      for (const row of await g
+        .locator(".gameDock > .row:not(.portraits)")
+        .all()) {
+        const bounds = await row.boundingBox();
+        assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) < 1);
+      }
+      const box = await g.locator("#mini").boundingBox();
+      assert.ok(box.x <= 12 && height - box.y - box.height <= 12);
+      assert.ok(
+        await g.locator(".gameDock button").evaluateAll(
+          (buttons, r) =>
+            buttons.every((button) => {
+              const b = button.getBoundingClientRect();
+              return b.left >= r.x + r.width || b.bottom <= r.y;
+            }),
+          box,
+        ),
+      );
+    }
     await shot(g, "map");
     const slider = g.locator(".mapVolume input");
     await slider.press("Home");

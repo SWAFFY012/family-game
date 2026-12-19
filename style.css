@@ -855,7 +855,7 @@ aside:empty {
   }
   .dock .portraits {
     position: absolute;
-    left: 0;
+    right: 0;
     bottom: 0;
     flex-direction: column;
   }
@@ -908,7 +908,8 @@ main:has(.shade) .panel {
 #mini {
   pointer-events: auto;
   position: absolute;
-  inset: auto auto 17px 17px;
+  inset: auto auto max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
   border-radius: 50%;
   border: 3px solid #22233c;
   width: 108px;
@@ -1178,8 +1179,6 @@ main:has(.shade) .panel {
   #mini {
     width: 82px;
     height: 82px;
-    left: 11px;
-    bottom: 155px;
   }
   .wardrobe {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1275,9 +1274,6 @@ main:has(.shade) .panel {
 }
 @media (max-height: 530px) {
   #mini {
-    left: auto;
-    right: 12px;
-    bottom: 12px;
     width: 64px;
     height: 64px;
   }
@@ -1520,5 +1516,76 @@ main:has(.shade) .panel {
   .launch:has([data-a="photos"]) {
     display: flex;
     width: auto;
+  }
+}
+
+/* Keep the scenery visible beneath the map controls. */
+main:has(#mini)
+  :is(
+    .corner,
+    .hud button,
+    .tools button,
+    .mapVolume,
+    .portraits,
+    .harvest,
+    .gameDock .row:not(.portraits) button:not(.gold),
+    #chop
+  ),
+main:has(#mini) ~ :is(#sound, #language) {
+  background-color: rgba(12, 16, 37, 0.55);
+  backdrop-filter: blur(3px);
+  text-shadow: 0 1px 3px #070921;
+  border-color: #ffffff45;
+}
+.gameDock .portraits button {
+  backdrop-filter: none;
+}
+.gameDock .portraits button.active {
+  background: #bb313459;
+  border-color: #ff988b99;
+}
+.gameDock .gold {
+  background: #ff7569c9;
+  backdrop-filter: blur(3px);
+}
+main:has(#mini) button:hover {
+  background-color: #262947cd;
+  color: white;
+}
+@media (max-width: 470px) {
+  #mini {
+    width: clamp(58px, 19vw, 82px);
+    left: max(7px, env(safe-area-inset-left));
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .gameDock > .row:not(.portraits) {
+    width: min(230px, calc(62vw - 28px));
+    flex-wrap: nowrap;
+  }
+  .gameDock > .row:not(.portraits) button {
+    padding-inline: 2px;
+    letter-spacing: -0.02em;
+    font-size: clamp(10px, 3.1vw, 12px);
+    white-space: nowrap;
+    flex: 1 1 auto;
+  }
+  .gameDock > .row:last-child button:not(.gold) {
+    flex: 0 0 30px;
+  }
+  .gameDock .mapVolume {
+    align-self: stretch;
+  }
+  main:has(#mini) .hud {
+    padding-left: 0;
+    justify-content: center;
+    top: max(14px, env(safe-area-inset-top));
+  }
+  main:has(#mini) .hud button {
+    height: 39px;
+  }
+  main:has(#mini) ~ #language {
+    right: 56px;
+    padding-inline: 9px;
   }
 }
