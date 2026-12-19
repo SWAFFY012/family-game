@@ -493,7 +493,7 @@ function inventory(snow: boolean) {
     );
   root.insertAdjacentHTML(
     "beforeend",
-    `<dialog class="snowMenu"><h2>${T(snow ? "Snowballs" : "Wood")} · ${amount}</h2><div>${snow ? `${card("makeSnow", "Snowman", "snow", 5)}${card("igloo", "Igloo", "Igloo", 10)}` : `${card("build", "Cabin · 3 wood", "Cabin", 3)}${card("fire", "Campfire · 1 wood", "fire", 1)}`}</div>${snow ? btn("aim", T("Throw a snowball"), "gold", amount ? "" : "disabled") : `<p>${T("Tap a tree → Chop → +3 wood")}</p>`}${btn("closeSnow", T("Cancel"))}</dialog>`,
+    `<dialog class="snowMenu"><h2>${T(snow ? "Snowballs" : "Wood")} · ${amount}</h2><div>${snow ? `${card("makeSnow", "Snowman", "snow", world.costs.Snowman)}${card("igloo", "Igloo", "Igloo", world.costs.Igloo)}` : `${card("build", "Cabin · 10 wood", "Cabin", world.costs.Cabin)}${card("fire", "Campfire · 3 wood", "fire", world.costs.Campfire)}`}</div>${snow ? btn("aim", T("Throw a snowball"), "gold", amount ? "" : "disabled") : `<p>${T("Tap a tree → Chop → +3 wood")}</p>`}${btn("closeSnow", T("Cancel"))}</dialog>`,
   );
   const dialog = $<HTMLDialogElement>(".snowMenu");
   dialog.onclose = () => dialog.remove();
@@ -516,8 +516,8 @@ function reward(snow: boolean) {
  <h2>${T(snow ? "You found snowballs!" : "You found wood!")}</h2>
  <strong>+3 ${T(snow ? "Snowballs" : "Wood")}</strong>
  ${demo}
- <p>${T(snow ? "Select your throwers and tap another hero. With All, everyone else throws at them. Tap Snowballs to aim at scenery." : "Tap Wood to build a cabin for 3 wood or light a campfire for 1.")}</p>
- ${snow ? `<p>${T("Build a snowman for 5 snowballs or an igloo for 10.")}</p>` : ""}
+ <p>${T(snow ? "Select your throwers and tap another hero. With All, everyone else throws at them. Tap Snowballs to aim at scenery." : "Tap Wood to build a cabin for 10 wood or light a campfire for 3.")}</p>
+ ${snow ? `<p>${T("Build a snowman for 3 snowballs or an igloo for 10.")}</p>` : ""}
  ${btn("closeReward", T("Got it"), "gold")}
  </div></dialog>`,
   );

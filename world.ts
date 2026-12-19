@@ -974,7 +974,9 @@ export function chop(id: number) {
   focusTree = -1;
   return true;
 }
-let placing = "",
+export const costs = { Cabin: 10, Campfire: 3, Snowman: 3, Igloo: 10 } as const;
+type Building = keyof typeof costs;
+let placing: Building | "" = "",
   locked = false,
   candidate: { x: number; y: number } | undefined;
 export function cancel() {
@@ -983,15 +985,9 @@ export function cancel() {
   candidate = undefined;
   locked = false;
 }
-export function startBuild(type: string) {
-  if (
-    type === "Snowman"
-      ? snow < 5
-      : type === "Igloo"
-        ? snow < 10
-        : wood < (type === "Cabin" ? 3 : 1)
-  )
-    return false;
+export function startBuild(type: Building) {
+  const available = type === "Snowman" || type === "Igloo" ? snow : wood;
+  if (available < costs[type]) return false;
   cancel();
   placing = type;
   arrive = null;
@@ -1063,14 +1059,14 @@ export function placement() {
   };
 }
 export function place() {
-  if (!candidate || !placement()?.ready) return false;
+  if (!placing || !candidate || !placement()?.ready) return false;
   if (placing === "Snowman") figures.push({ ...candidate });
   else builds.push({ ...candidate, type: placing });
   refresh();
   for (const a of party) if (a.path.length) plan(a, a.tx, a.ty, true);
   if (placing === "Snowman" || placing === "Igloo")
-    snow -= placing === "Snowman" ? 5 : 10;
-  else wood -= placing === "Cabin" ? 3 : 1;
+    snow -= costs[placing];
+  else wood -= costs[placing];
   cancel();
   return true;
 }

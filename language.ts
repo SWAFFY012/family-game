@@ -168,14 +168,14 @@ const words: Record<string, string> = {
   "You found wood!": "Odun buldun!",
   "Select your throwers and tap another hero. With All, everyone else throws at them. Tap Snowballs to aim at scenery.":
     "Atacak kişileri seç ve başka birine dokun. Herkes seçiliyse diğerleri ona atar. Çevreye atmak için Kartopu düğmesine dokun.",
-  "Build a snowman for 5 snowballs or an igloo for 10.":
-    "5 kartopuyla kardan adam, 10 kartopuyla iglo yapabilirsin.",
-  "Tap Wood to build a cabin for 3 wood or light a campfire for 1.":
-    "Odun düğmesine dokun. 3 odunla kulübe yapabilir veya 1 odunla ateş yakabilirsin.",
+  "Build a snowman for 3 snowballs or an igloo for 10.":
+    "3 kartopuyla kardan adam, 10 kartopuyla iglo yapabilirsin.",
+  "Tap Wood to build a cabin for 10 wood or light a campfire for 3.":
+    "Odun düğmesine dokun. 10 odunla kulübe yapabilir veya 3 odunla ateş yakabilirsin.",
   Chop: "Kes",
   All: "Herkes",
-  "Cabin · 3 wood": "Kulübe · 3 odun",
-  "Campfire · 1 wood": "Ateş · 1 odun",
+  "Cabin · 10 wood": "Kulübe · 10 odun",
+  "Campfire · 3 wood": "Ateş · 3 odun",
   Wood: "Odun",
   "Back to map": "Haritaya dön",
   "No photos this month": "Bu ay fotoğraf yok",

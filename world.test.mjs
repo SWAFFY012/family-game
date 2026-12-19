@@ -114,6 +114,9 @@ test("Chop follows the trunk during horizontal pan", () => {
   assert.equal(Math.round(world.chopSpot().left - spot.left), 56);
   world.chop(spot.id);
   assert.equal(world.logs(), 3);
+  assert.equal(world.startBuild("Cabin"), false);
+  assert.ok(world.startBuild("Campfire"));
+  world.cancel();
   world.render(20000, family, "map", [], "Clear");
   assert.equal(stumps, 0);
 });
@@ -213,11 +216,13 @@ test("breaking a snowman awards three shots once and frees its footprint", () =>
   assert.equal(world.breakSnowman(), true);
   assert.equal(world.breakSnowman(), false);
   assert.equal(world.balls(), 3);
-  assert.equal(world.startBuild("Snowman"), false);
+  assert.ok(world.startBuild("Snowman"));
+  world.cancel();
   assert.equal(world.startBuild("Igloo"), false);
   assert.equal(world.aim(), true);
   world.point({ clientX: 300, clientY: 300 }, () => {});
   assert.equal(world.balls(), 2);
+  assert.equal(world.startBuild("Snowman"), false);
   assert.equal(world.logs(), 0);
   world.reset(1, 0);
   assert.equal(world.balls(), 0);
@@ -269,7 +274,7 @@ test("collect from six snowmen and pay separately for an igloo and a snowman", (
   assert.ok(world.startBuild("Snowman"));
   clickAt(-62, -45);
   assert.ok(world.place());
-  assert.equal(world.balls(), 3);
+  assert.equal(world.balls(), 5);
   assert.equal(world.logs(), 0);
 });
 
@@ -422,4 +427,21 @@ test("heroes outside a distant viewport run there and slow on approach", () => {
   }
   assert.ok(fastest > 10);
   assert.equal(hero.y, 738);
+});
+
+test("a cabin requires ten logs and leaves two after four trees", () => {
+  draw(0, 620000);
+  const { party, plants } = world.position();
+  for (let id = 0; id < 4; id++) {
+    assert.equal(world.startBuild("Cabin"), false);
+    const { x, y } = plants.trees[id];
+    Object.assign(party[0], { x, y: y + 15 });
+    assert.ok(world.chop(id));
+  }
+  assert.equal(world.logs(), 12);
+  assert.ok(world.startBuild("Cabin"));
+  world.point({ clientX: 318, clientY: 238 }, () => assert.fail());
+  assert.ok(world.place());
+  assert.equal(world.logs(), 2);
+  assert.equal(world.startBuild("Campfire"), false);
 });
