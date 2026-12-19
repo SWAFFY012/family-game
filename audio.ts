@@ -151,3 +151,27 @@ export function chime() {
   [0, 4, 7, 12, 16, 19, 24].forEach((v, i) => tone(v, 0.115, 1, i * 0.095));
   for (const v of [-12, 0, 4, 7]) tone(v, 0.056, 1.8, 0.57);
 }
+
+export function thunder() {
+  if (!active || !ctx || ctx.state !== "running") return;
+  const noise = ctx.createBuffer(
+    1,
+    Math.floor(ctx.sampleRate * 1.6),
+    ctx.sampleRate,
+  );
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = ctx.createBufferSource(),
+    low = ctx.createBiquadFilter(),
+    level = ctx.createGain(),
+    now = ctx.currentTime;
+  source.buffer = noise;
+  low.type = "lowpass";
+  low.frequency.setValueAtTime(660, now);
+  low.frequency.exponentialRampToValueAtTime(100, now + 0.42);
+  level.gain.setValueAtTime(0.001, now);
+  level.gain.linearRampToValueAtTime(0.55, now + 0.03);
+  level.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+  source.connect(low).connect(level).connect(master);
+  source.start();
+}

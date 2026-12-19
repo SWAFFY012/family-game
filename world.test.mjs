@@ -224,7 +224,7 @@ test("breaking a snowman awards three shots once and frees its footprint", () =>
   assert.equal(world.aim(), false);
 });
 
-test("map snowman returns after two minutes, not before", () => {
+test("map snowman returns after ten seconds, not before", () => {
   draw(0, 30000);
   const p = world.position().figures[0];
   world.point({ clientX: (99 + p.x) * 2, clientY: (188 + p.y) * 2 }, () => {});
@@ -232,9 +232,9 @@ test("map snowman returns after two minutes, not before", () => {
     world.render(now, family, "map", [], "Clear");
   const count = world.position().figures.length;
   assert.equal(world.breakSnowman(), true);
-  world.render(151999, family, "map", [], "Clear");
+  world.render(41999, family, "map", [], "Clear");
   assert.equal(world.position().figures.length, count - 1);
-  world.render(152001, family, "map", [], "Clear");
+  world.render(42001, family, "map", [], "Clear");
   assert.equal(world.position().figures.length, count);
 });
 
@@ -263,7 +263,7 @@ test("collect from six snowmen and pay separately for an igloo and a snowman", (
   clickAt(0, 0);
   assert.equal(world.place(), false);
   assert.equal(world.balls(), 18);
-  clickAt(60, -45);
+  clickAt(60, -81);
   assert.ok(world.place());
   assert.equal(world.balls(), 8);
   assert.ok(world.startBuild("Snowman"));
@@ -323,4 +323,45 @@ test("All throws at the tapped hero, who keeps out of the volley", () => {
   assert.equal(world.balls(), 1);
   tap(world.position().party[1]);
   assert.equal(world.balls(), 0);
+});
+
+test("lamp posts block both direct travel and destinations", () => {
+  const map = terrain(176, [], [], new Set(), []);
+  for (let i = 0; i < 12; i++) {
+    const x = i % 2 ? -49 : 49,
+      y = i * 175;
+    const a = { x: x - 30, y: y - 15 },
+      b = { x: x + 30, y: y - 15 };
+    assert.equal(map.clear(a, b), false);
+    const route = map.route(a, b);
+    assert.deepEqual(route.at(-1), b);
+    assert.ok(route.length > 1);
+    assert.notDeepEqual(map.route(a, { x, y }).at(-1), { x, y });
+  }
+});
+test("thunder scatters the party once and restores everyone's destination", () => {
+  const group = Array(5).fill(family[0]);
+  world.reset(5, 0);
+  let now = 500000,
+    strikes = 0;
+  world.render(now, group, "map", [], "Clear");
+  const positions = () => world.position().party.map(({ x, y }) => [x, y]);
+  const start = positions();
+  const tick = () =>
+    world.render(
+      (now += 50),
+      group,
+      "map",
+      [],
+      "Thunderstorm",
+      () => strikes++,
+    );
+  for (let i = 0; i < 35; i++) tick();
+  assert.equal(strikes, 1);
+  positions().forEach(([x, y], i) =>
+    assert.ok(Math.hypot(x - start[i][0], y - start[i][1]) > 5),
+  );
+  for (let i = 0; i < 65; i++) tick();
+  assert.deepEqual(positions(), start);
+  assert.equal(strikes, 1);
 });

@@ -1596,7 +1596,7 @@ main:has(#mini) button:hover {
   left: max(132px, calc(env(safe-area-inset-left) + 128px));
   right: max(18px, env(safe-area-inset-right));
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr);
-  grid-template-areas: "tools tools people" "wood build travel";
+  grid-template-areas: "tools tools people" "wood wood travel";
   gap: 6px 10px;
 }
 .gameDock > * {
@@ -1669,7 +1669,7 @@ main:has(#mini) button:hover {
     left: max(106px, calc(env(safe-area-inset-left) + 100px));
     right: 12px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "tools tools" "wood people" "build travel";
+    grid-template-areas: "tools people" "wood travel";
     gap: 4px 8px;
   }
   .gameDock .portraits button:not(:first-child) span {
@@ -1695,7 +1695,7 @@ main:has(#mini) button:hover {
     left: 8px;
     right: 8px;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "people wood" "build build" "travel travel";
+    grid-template-areas: "people people" "wood wood" "travel travel";
     gap: 4px;
   }
   .gameDock .tools {
@@ -1913,33 +1913,57 @@ main:has(#mini) button:hover {
   align-items: center;
   gap: 4px;
 }
-.resources .harvest {
+.gameDock .resources button {
   flex: 1;
-}
-.resources:has(.snowCount:not([hidden])) .harvest span {
-  display: none;
-}
-.resources:has(.snowCount:not([hidden])) .harvest small {
-  display: block;
-}
-.resources .snowCount {
   height: 38px;
-  background: #274f72d9;
-  border: 1px solid #b7eeff;
-  color: #fff;
+  min-width: 0;
+  padding: 2px 6px;
+  gap: 5px;
+  border: 1px solid #ffffff59;
+  background: #462738b8;
+  color: #fff6da;
+  font-size: 14px;
   white-space: nowrap;
-  padding: 4px 11px;
+}
+.gameDock .resources .snowCount {
+  background: #17345abc;
+  color: #e4faff;
+}
+.resources img {
+  width: 32px;
+  image-rendering: pixelated;
+}
+.resources b {
+  color: #ffe28c;
 }
 @media (max-width: 610px) {
-  .resources .snowCount {
-    padding: 3px 6px;
-    font-size: 12px;
+  .gameDock .resources {
+    justify-self: center;
+    width: min(100% - 190px, 340px);
   }
-  .resources .harvest {
-    padding: 2px 5px;
+  .gameDock .resources button {
+    font-size: 12px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .resources img {
+    width: 24px;
   }
 }
-dialog.reward,
+@media (max-width: 470px) {
+  .gameDock .resources {
+    width: calc(62vw - 28px);
+  }
+  .gameDock .resources button {
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
+  .resources img {
+    width: 19px;
+  }
+  .gameDock .resources .snowCount {
+    flex: 1.28;
+  }
+}
 dialog.snowMenu {
   pointer-events: auto;
   color: #fff;

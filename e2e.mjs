@@ -188,7 +188,8 @@ try {
     await shot(g, "chop");
     await click(g, "Chop");
     await click(g, "Got it");
-    await g.getByText("Wood · 3").waitFor();
+    await g.locator(".woodCount").filter({ hasText: "Wood · 3" }).waitFor();
+    await g.locator(".woodCount").click();
     await click(g, "Cabin · 3 wood");
     await g.mouse.click(196, 400);
     await g.locator("#place:disabled").waitFor();
@@ -200,20 +201,24 @@ try {
     }
     await shot(g, "allowed");
     await click(g, "Place");
-    await g.getByText("Wood · 0").waitFor();
+    await g.locator(".woodCount").filter({ hasText: "Wood · 0" }).waitFor();
     await g.mouse.click(350, 375);
     await g.locator("#chop:visible").waitFor();
     await click(g, "Chop");
-    await g.getByText("Wood · 3").waitFor();
+    await g.locator(".woodCount").filter({ hasText: "Wood · 3" }).waitFor();
+    await g.locator(".woodCount").click();
     await click(g, "Campfire · 1 wood");
     await click(g, "Cancel");
-    await g.getByText("Wood · 3").waitFor();
+    await g.locator(".woodCount").filter({ hasText: "Wood · 3" }).waitFor();
+    await g.locator(".woodCount").click();
     await click(g, "Campfire · 1 wood");
     await g.mouse.click(196, 400);
     await g.locator("#place:disabled").waitFor();
     await g.mouse.click(308, 295);
+    await g.locator("#place:disabled").waitFor();
+    await g.mouse.click(308, 242);
     await click(g, "Place");
-    await g.getByText("Wood · 2").waitFor();
+    await g.locator(".woodCount").filter({ hasText: "Wood · 2" }).waitFor();
     await click(g, "All");
     await g.locator('[data-a="weather"]').click();
     await shot(g, "weather");

@@ -1,4 +1,5 @@
 import {
+  lamps,
   forest,
   terrain,
   bridge,
@@ -7,7 +8,7 @@ import {
   cabins,
   type XY,
 } from "./terrain.ts";
-import { accessories } from "./wardrobe.ts";
+import { accessories, outfit } from "./wardrobe.ts";
 export type Hero = {
   name: string;
   role: string;
@@ -220,6 +221,39 @@ export function portrait(p: Hero) {
   c = old;
   return b.toDataURL();
 }
+let wet = 0,
+  powder = 0,
+  fright = 0,
+  stormTime = 0;
+const returning = new Map<Point, XY>();
+function react(dt: number, weather: string, walking: boolean) {
+  const raining = ["Light drizzle", "Rain", "Thunderstorm"].includes(weather);
+  wet = clamp(
+    wet + dt * (raining ? (weather === "Light drizzle" ? 0.18 : 0.45) : -0.25),
+  );
+  powder = clamp(powder + dt * (weather === "Snow" ? 0.25 : -0.4));
+  const previous = stormTime;
+  stormTime = weather === "Thunderstorm" ? stormTime + dt : 0;
+  const strike = previous < 1 && stormTime >= 1;
+  if (stormTime >= 8) stormTime -= 8;
+  fright = strike ? 1.15 : Math.max(0, fright - dt);
+  if (walking && strike) {
+    const cx = party.reduce((sum, a) => sum + a.x, 0) / party.length;
+    const cy = party.reduce((sum, a) => sum + a.y, 0) / party.length;
+    party.forEach((a, i) => {
+      const angle =
+        Math.hypot(a.x - cx, a.y - cy) > 4
+          ? Math.atan2(a.y - cy, a.x - cx)
+          : (2 * Math.PI * i) / party.length - Math.PI / 2;
+      const dest = { x: a.tx, y: a.ty };
+      plan(a, a.x + Math.cos(angle) * 36, a.y + Math.sin(angle) * 32);
+      returning.set(a, dest);
+    });
+  }
+  if (walking && !fright)
+    for (const [a, dest] of returning) plan(a, dest.x, dest.y);
+  return strike;
+}
 function person(
   x: number,
   y: number,
@@ -228,7 +262,10 @@ function person(
   chosen = false,
   s = 1,
   back = false,
+  actor = -1,
 ) {
+  const scared = actor >= 0 && fright > 0;
+  if (scared) back = false;
   c.save();
   c.translate(Math.round(x), Math.round(y));
   c.scale(s, s);
@@ -243,7 +280,10 @@ function person(
     r(i, -6, 4, 6 - (i < 0 ? f : -f), ink);
     r(i + 1, -6, 2, 3, "#42517d");
   }
-  c.translate(0, -f);
+  c.translate(
+    0,
+    -f - (scared ? Math.round(4 * Math.abs(Math.sin(fright * 9))) : 0),
+  );
   r(-6, -13, 12, 9, ink);
   r(-5, -12, 10, 7, p.coat);
   if (!back) {
@@ -274,6 +314,48 @@ function person(
     r(-1, -15, 2, 1, "#a54a54");
   }
   accessories(r, p, back);
+  if (actor >= 0) {
+    const { hat, cut } = outfit(p.style);
+    const top =
+      hat === "Beanie" || hat === "Santa"
+        ? -27
+        : hat === "Crown" || cut === "Bun"
+          ? -28
+          : hat === "None"
+            ? -25
+            : -26;
+    if (wet > 0) {
+      c.save();
+      c.globalAlpha = wet;
+      r(-5, top, 10, 5, "#102d5799");
+      r(-5, -12, 10, 7, "#102d5788");
+      for (const side of [-1, 1]) {
+        const fall = Math.floor((t * 18 + actor * 5 + side * 7) % 23);
+        r(side * 7, -12, 2, 6, "#12356899");
+        r(side * 6, -21 + fall, 1, 3, "#87cfff");
+        r(side * 6, -19 + fall, 1, 1, "#e1faff");
+      }
+      c.restore();
+    }
+    const depth = Math.round(powder * 5);
+    if (depth) {
+      r(-depth, top - 1, depth * 2, 2, "#b2d8ff");
+      r(-depth, top - 1, depth + 1, 1, "#ffffff");
+      if (depth >= 3) {
+        r(-3, top - 2, 4, 1, "#ffffff");
+        for (const x of [-8, 5]) r(x, -13, 3, 1, "#edfcff");
+      }
+    }
+    if (scared) {
+      r(-2, -16, 4, 3, "#371731");
+      r(-1, -13, 2, 1, "#ff8282");
+      for (const side of [-1, 1]) {
+        r(side * 3 - 1, -21, 3, 1, ink);
+        r(side * 10, -27, 1, 4, gold);
+        r(side * 10, -22, 1, 1, white);
+      }
+    }
+  }
   if (chosen) {
     for (let i = 0; i < 4; i++)
       r(i - 3, -37 + i + Math.sin(t * 5), 7 - i * 2, 1, gold);
@@ -450,7 +532,17 @@ function landscape(heroes: Hero[]) {
     .sort((a, b) => poses[a.i][1] - poses[b.i][1])
     .forEach(({ p, i }) => {
       let [x, v] = poses[i];
-      person(w / 2 + x * scale, h * 0.803 + v * scale, p, false, false, 1);
+      const flee = fright ? Math.sin((Math.PI * fright) / 1.15) : 0;
+      person(
+        w / 2 + x * scale + Math.sign(x || 1) * flee * 9,
+        h * 0.803 + v * scale + Math.sign(v || -1) * flee * 6,
+        p,
+        !!flee,
+        false,
+        1,
+        false,
+        i,
+      );
     });
   for (let j = 0; j < 22; j++) {
     const x = rand() * w;
@@ -560,7 +652,7 @@ function restoreSnowmen() {
     figures.push(p);
     rebuilding.delete(p);
     refresh();
-    for (const a of party) if (a.path.length) plan(a, a.tx, a.ty);
+    for (const a of party) if (a.path.length) plan(a, a.tx, a.ty, true);
   }
 }
 export const balls = () => snow;
@@ -591,7 +683,7 @@ export function snowSpot() {
 export function breakSnowman() {
   const p = focusSnow ?? figures.find(nearby);
   if (!p || !snowSpot() || !figures.includes(p)) return false;
-  if (snowmen.includes(p)) rebuilding.set(p, t + 120);
+  if (snowmen.includes(p)) rebuilding.set(p, t + 10);
   figures = figures.filter((other) => other !== p);
   focusSnow = undefined;
   shots.push({ start: t, from: p, to: { x: p.x, y: p.y - 9 }, smash: true });
@@ -708,6 +800,8 @@ export function select(ids: number[]) {
   goal = party[ids[0]].ty;
 }
 export function reset(n: number, m: number) {
+  returning.clear();
+  fright = 0;
   party = Array.from({ length: n }, (_, j) => {
     const p = target(0, m * 175 + 38, j, n);
     return { ...p, x: p.tx, y: p.ty, path: [], tracks: [], stride: 0, foot: 1 };
@@ -732,7 +826,8 @@ export function reset(n: number, m: number) {
   focusTree = -1;
   cancel();
 }
-function plan(a: Point, x: number, y: number) {
+function plan(a: Point, x: number, y: number, reroute = false) {
+  if (!reroute) returning.delete(a);
   a.path = land.route(a, { x, y });
   const dest = a.path.at(-1)!;
   a.tx = dest.x;
@@ -903,6 +998,7 @@ function valid(x: number, y: number) {
   const overlaps = (u: number, v: number, rx: number, ry: number) =>
     Math.abs(x - u) < a + rx && Math.abs(y - v) < b + ry;
   if (
+    lamps.some((p) => overlaps(p.x, p.y - 22, 9, 26)) ||
     figures.some((p) => overlaps(p.x, p.y, 12, 15)) ||
     builds.some((p) =>
       overlaps(p.x, p.y, widthFor(p.type) + 2, p.type === "Campfire" ? 7 : 15),
@@ -955,7 +1051,7 @@ export function place() {
   if (placing === "Snowman") figures.push({ ...candidate });
   else builds.push({ ...candidate, type: placing });
   refresh();
-  for (const a of party) if (a.path.length) plan(a, a.tx, a.ty);
+  for (const a of party) if (a.path.length) plan(a, a.tx, a.ty, true);
   if (placing === "Snowman" || placing === "Igloo")
     snow -= placing === "Snowman" ? 5 : 10;
   else wood -= placing === "Cabin" ? 3 : 1;
@@ -1060,13 +1156,8 @@ function scenery(top: number) {
   for (let i = 0; i < 12; i++) {
     let y = i * 175;
     if (y < top - 185 || y > top + h + 65) continue;
-    let side = i % 2 ? -1 : 1,
-      x = side * 49;
-
-    const obscured = party.some(
-      (a) => Math.abs(a.x - x) < 12 && a.y >= y - 52 && a.y <= y + 23,
-    );
-    if (!obscured) {
+    const { x } = lamps[i];
+    {
       r(x - 2, y - 31, 4, 34, ink);
       r(x - 5, y - 1, 10, 3, ink);
       r(x - 6, y - 41, 12, 13, ink);
@@ -1199,7 +1290,9 @@ function map(heroes: Hero[], done: number[], dt: number) {
       k = Math.min(
         1,
         (dt *
-          Math.max(55, Math.hypot(a.tx - a.x, a.ty - a.y) * 2.55) *
+          (returning.has(a)
+            ? 78
+            : Math.max(41, Math.hypot(a.tx - a.x, a.ty - a.y) * 1.9)) *
           (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );
@@ -1222,7 +1315,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
     if (a.path.length) max = 1;
   }
   cam += (goal - cam) * Math.min(1, dt * 6);
-  if (flight === null && max < 1 && arrive) {
+  if (flight === null && max < 1 && !returning.size && arrive) {
     let f = arrive;
     arrive = null;
     f();
@@ -1344,6 +1437,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
           a !== highlight && selected.includes(i),
           1,
           a.ty < a.y - 1,
+          i,
         ),
       );
   snowEffects();
@@ -1356,6 +1450,7 @@ export function render(
   mode: string,
   done: number[],
   weather: string,
+  onThunder?: () => void,
 ) {
   let dt = Math.min(0.05, now * 0.001 - t);
   t = now * 0.001;
@@ -1371,9 +1466,6 @@ export function render(
     canvas.height = h;
   }
   c.imageSmoothingEnabled = false;
-  if (mode === "map" || flight !== null)
-    map(heroes, done, flight === null ? dt : 0);
-  else landscape(heroes);
   if (weather === "Seasonal")
     weather =
       mode === "map" || flight !== null
@@ -1381,6 +1473,15 @@ export function render(
             season(flight === null ? cam : flight * end)
           ]
         : ["Snow", "Light drizzle", "Clear", "Autumn leaves"][homeSeason];
+  const strike = react(
+    Math.max(0, dt),
+    weather,
+    mode === "map" && flight === null,
+  );
+  if (strike) onThunder?.();
+  if (mode === "map" || flight !== null)
+    map(heroes, done, flight === null ? dt : 0);
+  else landscape(heroes);
   if (weather === "Clear") return;
   const storm = weather === "Thunderstorm",
     light = weather === "Light drizzle",
@@ -1388,8 +1489,17 @@ export function render(
     snow = weather === "Snow";
   if (storm) {
     r(0, 0, w, h, "#17194355");
-    c.globalAlpha = 0.22 * Math.max(0, 1 - Math.abs((t % 8) - 2) * 3);
+    c.globalAlpha = 0.22 * Math.max(0, 1 - Math.abs(stormTime - 1) * 4);
     r(0, 0, w, h, white);
+    if (stormTime >= 1 && stormTime < 1.23) {
+      c.globalAlpha = 0.95;
+      for (let j = 0; j < h * 0.32; j++) {
+        const x = w * 0.72 - j * 0.4 + Math.floor(j / 16) * 8;
+        r(x - 1, j, 5, 1, "#abcaff");
+        r(x, j, 2, 1, white);
+        if (j % 16 === 0 && j) r(x - 8, j, 10, 1, white);
+      }
+    }
     c.globalAlpha = 1;
   }
   seed = 991;

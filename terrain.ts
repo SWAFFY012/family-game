@@ -1,4 +1,8 @@
 export type XY = { x: number; y: number };
+export const lamps = Array.from({ length: 12 }, (_, i) => ({
+  x: i % 2 ? -49 : 49,
+  y: i * 175,
+}));
 export const rivers = [1, 4, 7, 10].map((i) => i * 175 + 117);
 export const bridge = (y: number) => 19 * Math.sin(y * 0.018);
 // Pick a new winter layout on reset, never on a camera or viewport change.
@@ -21,6 +25,7 @@ export function winterFigures(
         const overlaps = (p: XY, dx: number, above: number, below: number) =>
           Math.abs(p.x - x) < dx && y >= p.y - above && y <= p.y + below;
         if (
+          lamps.some((p) => overlaps(p, 24, 51, 32)) ||
           plants.trees.some((p) => overlaps(p, 28, 58, 30)) ||
           plants.bushes.some((p) => overlaps(p, 23, 23, 30)) ||
           cabins.some((p) => overlaps(p, 39, 55, 33)) ||
@@ -118,6 +123,7 @@ export function terrain(
     for (let x = -half * 4; x <= half * 4; x += 4)
       if (Math.abs(x - bridge(y)) > 13) block(x, y, 0, 24, 24);
   }
+  for (const p of lamps) block(p.x, p.y, 14, 49, 8);
   for (const p of figures) block(p.x, p.y, 18, 30, 15);
   for (const p of cabins) block(p.x, p.y, 29, 39, 6);
   for (const p of builds)

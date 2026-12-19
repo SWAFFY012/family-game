@@ -166,12 +166,12 @@ const words: Record<string, string> = {
   "Throw a snowball": "Kartopu at",
   "You found snowballs!": "Kartopu buldun!",
   "You found wood!": "Odun buldun!",
-  "Select your throwers and tap another hero. With All, everyone else throws at them. Use ❄ to aim at scenery.":
-    "Atacak kişileri seç ve başka birine dokun. Herkes seçiliyse diğerleri ona atar. Çevreye atmak için ❄ simgesini kullan.",
+  "Select your throwers and tap another hero. With All, everyone else throws at them. Tap Snowballs to aim at scenery.":
+    "Atacak kişileri seç ve başka birine dokun. Herkes seçiliyse diğerleri ona atar. Çevreye atmak için Kartopu düğmesine dokun.",
   "Build a snowman for 5 snowballs or an igloo for 10.":
     "5 kartopuyla kardan adam, 10 kartopuyla iglo yapabilirsin.",
-  "Build a cabin for 3 wood or light a campfire for 1.":
-    "3 odunla kulübe yapabilir veya 1 odunla ateş yakabilirsin.",
+  "Tap Wood to build a cabin for 3 wood or light a campfire for 1.":
+    "Odun düğmesine dokun. 3 odunla kulübe yapabilir veya 1 odunla ateş yakabilirsin.",
   Chop: "Kes",
   All: "Herkes",
   "Cabin · 3 wood": "Kulübe · 3 odun",

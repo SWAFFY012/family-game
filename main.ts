@@ -18,6 +18,7 @@ import {
   toggle,
   volume,
   chime,
+  thunder,
 } from "./audio";
 const { months } = world;
 type Photo = {
@@ -481,18 +482,18 @@ function persist() {
   if (progress) localStorage.setItem(progress, JSON.stringify({ done, seen }));
 }
 let drawMini: (() => void) | undefined;
-function snowMenu() {
-  const amount = world.balls();
+function inventory(snow: boolean) {
+  const amount = snow ? world.balls() : world.logs();
   const card = (action: string, label: string, sprite: string, cost: number) =>
     btn(
       action,
-      `<img alt="" src="${world.rewardSprite(sprite)}"><span>${T(label)}</span><b>❄ ${cost}</b>`,
+      `<img alt="" src="${world.rewardSprite(sprite)}"><span>${T(label)}</span>${snow ? `<b>❄ ${cost}</b>` : ""}`,
       "",
       amount < cost ? "disabled" : "",
     );
   root.insertAdjacentHTML(
     "beforeend",
-    `<dialog class="snowMenu"><h2>${T("Snowballs")} · ${amount}</h2><div>${card("makeSnow", "Snowman", "snow", 5)}${card("igloo", "Igloo", "Igloo", 10)}</div>${btn("aim", T("Throw a snowball"), "gold", amount ? "" : "disabled")}${btn("closeSnow", T("Cancel"))}</dialog>`,
+    `<dialog class="snowMenu"><h2>${T(snow ? "Snowballs" : "Wood")} · ${amount}</h2><div>${snow ? `${card("makeSnow", "Snowman", "snow", 5)}${card("igloo", "Igloo", "Igloo", 10)}` : `${card("build", "Cabin · 3 wood", "Cabin", 3)}${card("fire", "Campfire · 1 wood", "fire", 1)}`}</div>${snow ? btn("aim", T("Throw a snowball"), "gold", amount ? "" : "disabled") : `<p>${T("Tap a tree → Chop → +3 wood")}</p>`}${btn("closeSnow", T("Cancel"))}</dialog>`,
   );
   const dialog = $<HTMLDialogElement>(".snowMenu");
   dialog.onclose = () => dialog.remove();
@@ -515,7 +516,7 @@ function reward(snow: boolean) {
  <h2>${T(snow ? "You found snowballs!" : "You found wood!")}</h2>
  <strong>+3 ${T(snow ? "Snowballs" : "Wood")}</strong>
  ${demo}
- <p>${T(snow ? "Select your throwers and tap another hero. With All, everyone else throws at them. Use ❄ to aim at scenery." : "Build a cabin for 3 wood or light a campfire for 1.")}</p>
+ <p>${T(snow ? "Select your throwers and tap another hero. With All, everyone else throws at them. Tap Snowballs to aim at scenery." : "Tap Wood to build a cabin for 3 wood or light a campfire for 1.")}</p>
  ${snow ? `<p>${T("Build a snowman for 5 snowballs or an igloo for 10.")}</p>` : ""}
  ${btn("closeReward", T("Got it"), "gold")}
  </div></dialog>`,
@@ -530,8 +531,7 @@ function hud() {
   mode = "map";
   show(`${btn("exit", "‹ Exit", "corner")}<div class="hud">${btn("list", "Months " + done.length + "/12")}</div>
 <canvas id="mini" width="200" height="200" aria-label="Map"></canvas><button id="chop" hidden data-a="chop">Chop</button><div class="dock gameDock">${controls()}<div class="row portraits">${btn("all", "All", selected.length === gift.heroes.length ? "active" : "")}${gift.heroes.map((p, i) => btn("pick:" + i, `<img class="mini" src="${world.portrait(p)}">` + `<span translate=no>${esc(p.name || (roles.includes(p.role) ? T(p.role) : p.role) || String(i + 1))}</span>`, selected.includes(i) ? "active" : "", 'title="' + esc(p.name || p.role) + '"')).join("")}</div>
-<div class="resources"><button class="harvest" data-a="help"><b id="wood">Wood · 0</b><span>Tap a tree → Chop → +3 wood</span><small>${T("Chop")} +3</small></button>${btn("snow", `❄ <b>${world.balls()}</b>`, "snowCount", `aria-label="${T("Snowballs")}" ${world.balls() ? "" : "hidden"}`)}</div>
-<div class="row construction">${btn("build", "Cabin · 3 wood")}${btn("fire", "Campfire · 1 wood")}</div>
+<div class="resources"><button data-a="wood" class="woodCount"><img alt="" src="${world.rewardSprite("logs")}"><span>${T("Wood")} · <b id="wood">${world.logs()}</b></span></button><button data-a="snow" class="snowCount"><img alt="" src="${world.rewardSprite("balls")}"><span>${T("Snowballs")} · <b>${world.balls()}</b></span></button></div>
 <div class="row travel">${btn("prev", "◀")}${btn("next", done.length === 12 ? "Finale" : "Open · " + months[month], "gold", 'id="next"')}${btn("forward", "▶")}</div></div>`);
   drawMini = minimap(done);
 }
@@ -898,8 +898,9 @@ root.onclick = async (e) => {
       case "closeSnow":
         el.closest("dialog")?.close();
         break;
+      case "wood":
       case "snow":
-        snowMenu();
+        inventory(a === "snow");
         break;
       case "aim":
         if (world.aim())
@@ -1032,15 +1033,13 @@ function frame(t: number) {
       ["home", "edit"].includes(mode) ? "home" : "map",
       done,
       weather,
+      thunder,
     );
     if ($("#aiming") && !world.isAiming()) hud();
     if ($("#mini")) drawMini?.();
-    const stock = $(".snowCount");
-    if (stock) {
-      stock.hidden = !world.balls();
-      if (stock.textContent !== "❄ " + world.balls())
-        stock.textContent = "❄ " + world.balls();
-    }
+    const stock = $(".snowCount b");
+    if (stock && stock.textContent !== String(world.balls()))
+      stock.textContent = String(world.balls());
     const chop = $<HTMLButtonElement>("#chop");
     if (chop) {
       const snow = world.snowSpot();
@@ -1067,7 +1066,8 @@ function frame(t: number) {
       );
     }
     let wood = $("#wood");
-    if (wood) wood.textContent = T("Wood") + " · " + world.logs();
+    if (wood && wood.textContent !== String(world.logs()))
+      wood.textContent = String(world.logs());
   }
   requestAnimationFrame(frame);
 }
