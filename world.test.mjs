@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 globalThis.innerWidth = 394;
 globalThis.innerHeight = 852;
+let stumps = 0;
 let flowers = [],
   ripples = [],
   steps = [],
@@ -16,6 +17,7 @@ const ctx = {
   restore() {},
   fillText() {},
   fillRect(x, y, w, h) {
+    if (this.fillStyle === "#955143") stumps++;
     if (this.fillStyle === "#235e47") {
       flowers.push([x, y]);
       layer.push("flower");
@@ -112,6 +114,8 @@ test("Chop follows the trunk during horizontal pan", () => {
   assert.equal(Math.round(world.chopSpot().left - spot.left), 56);
   world.chop(spot.id);
   assert.equal(world.logs(), 3);
+  world.render(18000, family, "map", [], "Clear");
+  assert.equal(stumps, 0);
 });
 
 import { forest, terrain, rivers, bridge } from "./terrain.ts";

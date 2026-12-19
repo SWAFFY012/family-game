@@ -1,3 +1,4 @@
+import "@fontsource/press-start-2p/latin-400.css";
 import { scenes } from "./scenery";
 import "./style.css";
 import { T, tr, setLanguage, localize } from "./language";
@@ -266,7 +267,7 @@ function home() {
     icon("M5 3v18l16-9z") + (tr ? "Oyna" : "Play"),
     "gold",
   );
-  show(`<div class="title"><h1>Our Year <span>♡</span></h1><div class="subtitle">${key ? "A gift from your family" : "A walk through your family memories"} · <strong>${gift.year}</strong></div>
+  show(`<h1 class="yearLogo" translate="no"><span>OUR YEAR</span></h1><div class="title"><div class="subtitle">${key ? "A gift from your family" : "A walk through your family memories"} · <strong>${gift.year}</strong></div>
  ${key ? "" : exists ? "<small>Draft saved</small>" : btn("recover", "Restore with a key", "link")}</div>
  <div class="homeDock">${controls()}<div class="player">
  <div class="transport">${btn("toggle", playing() ? "Ⅱ" : "▶", "gold", 'aria-label="Play or pause"')}${btn("skip", icon("M4 5v14l11-7zM16 5h3v14h-3z"), "", 'aria-label="Next track"')}<div><b>${currentTrack()}</b><small>Our Year · Original soundtrack</small></div>

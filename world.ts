@@ -1020,16 +1020,8 @@ function map(heroes: Hero[], done: number[], dt: number) {
     let { x, y } = trees(i);
     if (y < top - 5 || y > top + h + 65) continue;
     let k = season(y);
-    if (cut.has(i)) r(x - 4, y - 4, 9, 5, "#955143");
-    else
-      tree(
-        x,
-        y,
-        0.65 + (i % 4) * 0.1,
-        k === 0 || k === 4,
-        i % 8 === 0,
-        k === 3,
-      );
+    if (cut.has(i)) continue;
+    tree(x, y, 0.65 + (i % 4) * 0.1, k === 0 || k === 4, i % 8 === 0, k === 3);
   }
   for (const { x, y } of plants.bushes) {
     if (y < top - 5 || y > top + h + 18) continue;

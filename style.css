@@ -1775,3 +1775,135 @@ main:has(#mini) button:hover {
     min-width: 0;
   }
 }
+
+.yearLogo {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  transform: translate(-50%, -50%);
+  font:
+    400 min(5.85vw, 11vh) / 1 "Press Start 2P",
+    monospace;
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+  word-spacing: -0.35em;
+  filter: drop-shadow(0 0.07em #bd5b39) drop-shadow(0 0.065em #602e4c)
+    drop-shadow(0 0.035em 0.025em #211632) drop-shadow(0 0 0.25em #ffbf623f);
+}
+.yearLogo span {
+  font: inherit;
+  display: block;
+  padding: 0.08em 0;
+  color: transparent;
+  background:
+    linear-gradient(
+        112deg,
+        transparent 42%,
+        #fff9 47%,
+        white 49%,
+        #fff6 51%,
+        transparent 55%
+      )
+      125% 0 / 300% 100%,
+    linear-gradient(
+      #fff 10%,
+      #fff8c4 35%,
+      #ffd268 54%,
+      #ffb747 55%,
+      #ffe48a 83%
+    );
+  background-clip: text;
+  animation: yearShine 5s ease-in-out infinite;
+}
+.yearLogo::before,
+.yearLogo::after {
+  content: "";
+  position: absolute;
+  width: 0.4em;
+  height: 0.48em;
+  background: #fffbd6;
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    60% 36%,
+    100% 36%,
+    100% 60%,
+    60% 60%,
+    60% 100%,
+    40% 100%,
+    40% 60%,
+    0 60%,
+    0 36%,
+    40% 36%
+  );
+  left: -0.45em;
+  top: 0.05em;
+  animation: yearSpark 2.8s ease-in-out infinite;
+}
+.yearLogo::after {
+  left: auto;
+  right: -0.38em;
+  top: 0.62em;
+  animation-delay: -1.4s;
+}
+@keyframes yearShine {
+  0% {
+    background-position:
+      125% 0,
+      0 0;
+  }
+  48%,
+  100% {
+    background-position:
+      -25% 0,
+      0 0;
+  }
+}
+@keyframes yearSpark {
+  0%,
+  100% {
+    transform: scale(0.45);
+    opacity: 0.5;
+  }
+  45% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (max-width: 900px) {
+  .yearLogo {
+    font-size: min(9.4vw, 9vh);
+    top: 23%;
+  }
+}
+@media (max-width: 610px) {
+  .yearLogo {
+    font-size: min(10.6vw, 7.5vh);
+    top: 23%;
+  }
+}
+@media (max-height: 500px) {
+  .yearLogo {
+    top: 24%;
+    font-size: min(9vw, 9vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yearLogo span,
+  .yearLogo::before,
+  .yearLogo::after {
+    animation: none;
+  }
+}
+@media (max-height: 390px) and (min-width: 530px) {
+  .title {
+    top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .title .subtitle {
+    margin: 0;
+    font-size: 11px;
+  }
+}
