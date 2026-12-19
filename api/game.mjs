@@ -1,4 +1,11 @@
-import { get, put, del, BlobPreconditionFailedError } from "@vercel/blob";
+import {
+  get,
+  put,
+  del,
+  head,
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+} from "@vercel/blob";
 import sharp from "sharp";
 import {
   token,
@@ -55,7 +62,17 @@ export default async function handler(req, res) {
     const id = valid(secret) ? secret.slice(0, 16) : token().slice(0, 16);
     const issue = () => id + token().slice(0, 27);
     const record = "games/" + id + ".json";
+    // Use the canonical storage ETag before reading for an update. HTTP
+    // representations can have different validators after compression.
+    const expected =
+      post && valid(secret)
+        ? await head(record).catch((e) => {
+            if (e instanceof BlobNotFoundError) return null;
+            throw e;
+          })
+        : null;
     const result = valid(secret) ? await load(record) : null;
+    if (post && !!expected !== !!result) check(false, 409, conflict);
     let g = result ? await new Response(result.stream).json() : null;
     if (guest) missing(g && guest === g.link);
     else if (recovering) auth(g && g.recovery === hash(secret));
@@ -63,8 +80,8 @@ export default async function handler(req, res) {
     const commit = async () => {
       await put(record, JSON.stringify(g), {
         ...privateBlob,
-        contentType: "application/json",
-        ...(result ? { ifMatch: result.blob.etag } : {}),
+        contentType: "application/octet-stream",
+        ...(result ? { ifMatch: expected.etag } : {}),
       });
       res.setHeader("X-Draft", revision(g));
     };
@@ -178,7 +195,7 @@ export default async function handler(req, res) {
         delete g.published;
         break;
       case "delete":
-        await del(record, { ifMatch: result.blob.etag });
+        await del(record, { ifMatch: expected.etag });
         login("");
         if (Object.keys(g.media).length)
           await del(Object.keys(g.media).map((f) => mediaPath(g, f)));
