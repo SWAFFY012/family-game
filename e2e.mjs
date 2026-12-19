@@ -98,26 +98,31 @@ try {
     ]) {
       await g.setViewportSize({ width, height });
       const dock = await g.locator(".gameDock").boundingBox();
-      assert.ok(dock.height <= (width >= 1120 ? 100 : 138));
-      if (width <= 610)
+      assert.ok(dock.height <= (width >= 1120 ? 100 : width <= 610 ? 165 : 138));
+      const box = await g.locator("#mini").boundingBox();
+      assert.ok(box.x <= 12 && height - box.y - box.height <= 12);
+      if (width <= 610 && height > 530) {
+        assert.ok(box.width >= 90);
         for (const row of await g
           .locator(".gameDock > .row:not(.portraits)")
           .all()) {
           const bounds = await row.boundingBox();
-          assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) < 1);
+          assert.ok(bounds.x >= box.x + box.width);
         }
-      const box = await g.locator("#mini").boundingBox();
-      assert.ok(box.x <= 12 && height - box.y - box.height <= 12);
-      assert.ok(
-        await g.locator(".gameDock button").evaluateAll(
-          (buttons, r) =>
-            buttons.every((button) => {
+      }
+      const overlaps = await g.locator(".gameDock button").evaluateAll(
+        (buttons, r) =>
+          buttons
+            .map((button) => {
               const b = button.getBoundingClientRect();
-              return b.left >= r.x + r.width || b.bottom <= r.y;
-            }),
-          box,
-        ),
+              return b.left >= r.x + r.width || b.bottom <= r.y
+                ? null
+                : { text: button.textContent?.trim(), b, r };
+            })
+            .filter(Boolean),
+        box,
       );
+      assert.deepEqual(overlaps, [], `${width}x${height} overlap`);
     }
     await shot(g, "map");
     // Find the orange nose in the snowy field rather than assuming a fixed spawn.
@@ -300,6 +305,9 @@ try {
     2,
   );
   await shot(a, "winter");
+  await a.locator("#skip").click();
+  await a.locator("#makeVideo").waitFor();
+  await shot(a, "finale-video");
   await click(a, "Editor");
   await a.setViewportSize({ width: 393, height: 852 });
   await click(a, "Family");

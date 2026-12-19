@@ -314,4 +314,17 @@ Object.assign(words, {
   "Golden coast": "Altın sahil",
   Animated: "Hareketli",
   Still: "Sabit",
+  "Mini-movie of your year": "Yılınızın mini filmi",
+  "Create video": "Video oluştur",
+  "Preparing photos…": "Fotoğraflar hazırlanıyor…",
+  "Loading music…": "Müzik yükleniyor…",
+  "Recording journey…": "Yolculuk kaydediliyor…",
+  "Recording mosaic…": "Mozaik kaydediliyor…",
+  "Recording letter…": "Mektup kaydediliyor…",
+  "Finishing video…": "Video hazırlanıyor…",
+  "Save video": "Videoyu kaydet",
+  "Record again": "Yeniden kaydet",
+  "Could not create video": "Video oluşturulamadı",
+  "Video recording is not supported here":
+    "Bu tarayıcıda video kaydı desteklenmiyor",
 });

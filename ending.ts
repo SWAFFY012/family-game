@@ -2,6 +2,7 @@ import { scenes, paint, sample } from "./scenery";
 import { layout } from "./layout.ts";
 import { flyover, months } from "./world";
 import { T, tr } from "./language";
+import { canRecordVideo, recordFinaleVideo, type VideoResult } from "./video";
 
 type Photo = { only?: boolean; chosen?: boolean; id: string; month: number };
 type Options = {
@@ -12,6 +13,7 @@ type Options = {
   cover: string;
   bg: string;
   message: string;
+  musicUrl?: string;
 };
 async function thumbnail(url: string) {
   if (url.startsWith("data:")) return url;
@@ -76,7 +78,9 @@ export function runFinale(
     cancelled = false,
     stage = 0,
     raf = 0,
-    timer = 0;
+    timer = 0,
+    videoJob: AbortController | undefined,
+    videoResult: VideoResult | undefined;
   const pending = Promise.all(
     Array.from({ length: 4 }, async () => {
       while (!cancelled && cursor < keys.length) {
@@ -191,8 +195,9 @@ export function runFinale(
         later(8200);
       });
     } else {
+      const filmIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"/></svg>`;
       screen(
-        `${fireworks()}<article class="letter"><h3>${T("A letter for you")}</h3><p></p></article>`,
+        `${fireworks()}<div class="finaleEnd"><article class="letter"><h3>${T("A letter for you")}</h3><p></p></article><section class="videoCard" id="videoCard"></section></div>`,
       );
       const paragraph = el.querySelector("p")!;
       const text = Array.from(
@@ -211,11 +216,121 @@ export function runFinale(
         paragraph.textContent = text.join("");
       };
       raf = requestAnimationFrame(type);
+
+      const card = el.querySelector<HTMLElement>("#videoCard")!;
+      const downloadVideo = (res: VideoResult) => {
+        const a = document.createElement("a");
+        a.href = res.url;
+        a.download = res.filename;
+        a.click();
+      };
+      const shareVideo = async (res: VideoResult) => {
+        const file = new File([res.blob], res.filename, { type: res.mimeType });
+        if (navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `${T("Our Year")} · ${g.year}`,
+            });
+            return;
+          } catch (e) {
+            if ((e as Error)?.name === "AbortError") return;
+          }
+        }
+        downloadVideo(res);
+      };
+
+      const renderVideoCard = (
+        state: "idle" | "recording" | "ready" | "error",
+        info?: { ratio?: number; stage?: string; error?: string },
+      ) => {
+        if (cancelled || stage !== 4) return;
+        if (state === "idle") {
+          card.innerHTML = `<div class="videoHead">${filmIcon}<div><b>${T("Mini-movie of your year")}</b><small>${tr ? "Müzikli hızlı yolculuk" : "Fast walkthrough with music"}</small></div></div><button type="button" class="gold" id="makeVideo">${T("Create video")}</button>`;
+          card.querySelector<HTMLButtonElement>("#makeVideo")!.onclick = startRecording;
+        } else if (state === "recording") {
+          const pct = Math.round((info?.ratio ?? 0) * 100);
+          card.innerHTML = `<div class="videoProgress"><div class="videoHead">${filmIcon}<b>${info?.stage || T("Recording journey…")}</b><span>${pct}%</span></div><div class="videoBar"><i style="width:${pct}%"></i></div></div><button type="button" id="cancelVideo">${T("Cancel")}</button>`;
+          card.querySelector<HTMLButtonElement>("#cancelVideo")!.onclick = () => {
+            videoJob?.abort();
+            videoJob = undefined;
+            renderVideoCard("idle");
+          };
+        } else if (state === "ready" && videoResult) {
+          const res = videoResult;
+          const canNativeShare =
+            typeof navigator !== "undefined" &&
+            typeof navigator.share === "function" &&
+            typeof navigator.canShare === "function";
+          card.innerHTML = `<video class="videoPreview" controls playsinline loop src="${res.url}"></video><div class="videoActions"><button type="button" class="gold" id="saveVideo">${T("Save video")}</button>${canNativeShare ? `<button type="button" id="shareVideo">${T("Share")}</button>` : ""}<button type="button" id="redoVideo">${T("Record again")}</button></div>`;
+          card.querySelector<HTMLButtonElement>("#saveVideo")!.onclick = () =>
+            downloadVideo(res);
+          const shareBtn = card.querySelector<HTMLButtonElement>("#shareVideo");
+          if (shareBtn) shareBtn.onclick = () => void shareVideo(res);
+          card.querySelector<HTMLButtonElement>("#redoVideo")!.onclick =
+            startRecording;
+        } else {
+          card.innerHTML = `<div class="videoHead">${filmIcon}<div><b>${T("Could not create video")}</b><small>${info?.error || ""}</small></div></div><button type="button" class="gold" id="makeVideo">${T("Create video")}</button>`;
+          card.querySelector<HTMLButtonElement>("#makeVideo")!.onclick = startRecording;
+        }
+      };
+
+      const startRecording = async () => {
+        if (!canRecordVideo()) {
+          renderVideoCard("error", {
+            error: T("Video recording is not supported here"),
+          });
+          return;
+        }
+        videoJob?.abort();
+        if (videoResult) {
+          URL.revokeObjectURL(videoResult.url);
+          videoResult = undefined;
+        }
+        const job = new AbortController();
+        videoJob = job;
+        renderVideoCard("recording", {
+          ratio: 0.02,
+          stage: T("Preparing photos…"),
+        });
+        try {
+          await pending;
+          const res = await recordFinaleVideo(
+            { ...g, musicUrl: g.musicUrl || "" },
+            photos,
+            images,
+            src,
+            media,
+            (p) => {
+              if (!job.signal.aborted) renderVideoCard("recording", p);
+            },
+            job.signal,
+          );
+          if (job.signal.aborted || cancelled) {
+            URL.revokeObjectURL(res.url);
+            return;
+          }
+          videoResult = res;
+          renderVideoCard("ready");
+        } catch (err) {
+          if ((err as Error)?.name === "AbortError" || cancelled) return;
+          renderVideoCard("error", {
+            error: (err as Error)?.message || T("Could not create video"),
+          });
+        } finally {
+          if (videoJob === job) videoJob = undefined;
+        }
+      };
+
+      if (videoResult) renderVideoCard("ready");
+      else renderVideoCard("idle");
     }
   }
   advance(0);
   return () => {
     cancelled = true;
+    videoJob?.abort();
+    if (videoResult) URL.revokeObjectURL(videoResult.url);
     cancelAnimationFrame(landscape);
     clearTimeout(timer);
     cancelAnimationFrame(raf);

@@ -596,6 +596,7 @@ const extent = () => Math.ceil(w / 2) + margin;
 const clamp = (f: number) => Math.max(0, Math.min(1, f));
 let horizontal = 0,
   flight: number | null = null,
+  flightWalk = false,
   ping = -Infinity;
 export function pan(dx: number, dy: number) {
   horizontal = Math.max(
@@ -623,8 +624,9 @@ export function position() {
     center: flight === null ? cam : flight * end,
   };
 }
-export function flyover(fraction: number | null) {
+export function flyover(fraction: number | null, walk = false) {
   flight = fraction === null ? null : clamp(fraction);
+  flightWalk = fraction !== null && walk;
 }
 let focusTree = -1;
 let snowmen: XY[] = [],
@@ -1464,6 +1466,20 @@ function map(heroes: Hero[], done: number[], dt: number) {
           i,
         ),
       );
+  else if (flightWalk) {
+    const baseY = flight * end;
+    heroes
+      .map((h, i) => {
+        const [dx, dy] = offsets[i] || [0, 0];
+        const py = baseY + dy;
+        const px = 19 * Math.sin(py * 0.018) + dx;
+        return { h, i, px, py };
+      })
+      .sort((l, r) => l.py - r.py)
+      .forEach(({ h, i, px, py }) =>
+        person(px, py, h, true, false, 1, false, i),
+      );
+  }
   snowEffects();
   overlay(top);
   c.restore();

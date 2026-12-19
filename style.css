@@ -1172,13 +1172,125 @@ main:has(.shade) .panel {
   background: #171931ea;
   white-space: nowrap;
 }
+.finaleEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-height: calc(100dvh - 86px);
+  width: min(92vw, 540px);
+  padding: 12px 0 58px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.finaleEnd .letter {
+  width: 100%;
+  max-height: 44dvh;
+  min-height: 150px;
+}
+.videoCard {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(18, 21, 46, 0.86);
+  border: 1px solid rgba(255, 222, 121, 0.35);
+  box-shadow: 0 8px 24px rgba(7, 8, 26, 0.45);
+  backdrop-filter: blur(8px);
+  color: #fff6e6;
+  animation: appear 0.65s 0.25s backwards;
+}
+.videoHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  flex: 1 1 180px;
+}
+.videoHead svg {
+  flex: none;
+  color: #ffde79;
+}
+.videoHead b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.videoHead small {
+  display: block;
+  font-size: 12px;
+  color: #d6d9f0;
+  opacity: 0.88;
+}
+.videoHead span {
+  margin-left: auto;
+  font: 600 13px var(--mono);
+  color: #ffde79;
+}
+.videoProgress {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.videoBar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.videoBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff7569, #ffde79);
+  border-radius: 999px;
+  transition: width 0.2s linear;
+}
+.videoPreview {
+  width: 100%;
+  max-height: 36dvh;
+  border-radius: 12px;
+  background: #08091d;
+  object-fit: contain;
+}
+.videoActions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.videoCard button {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.videoCard .gold {
+  background: #ff7569;
+  color: #110f1b;
+}
+@media (max-width: 520px) {
+  .videoCard {
+    justify-content: center;
+  }
+  .videoCard > button {
+    width: 100%;
+  }
+  .videoActions button {
+    flex: 1 1 auto;
+  }
+}
 .cinema .spark {
   pointer-events: none;
 }
 @media (max-width: 850px) {
   #mini {
-    width: 82px;
-    height: 82px;
+    width: 96px;
+    height: 96px;
   }
   .wardrobe {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1274,8 +1386,8 @@ main:has(.shade) .panel {
 }
 @media (max-height: 530px) {
   #mini {
-    width: 64px;
-    height: 64px;
+    width: 78px;
+    height: 78px;
   }
   .gameDock .tools {
     position: static;
@@ -1553,14 +1665,7 @@ main:has(#mini) button:hover {
   color: white;
 }
 @media (max-width: 470px) {
-  #mini {
-    width: clamp(58px, 19vw, 82px);
-    left: max(7px, env(safe-area-inset-left));
-    height: auto;
-    aspect-ratio: 1;
-  }
   .gameDock > .row:not(.portraits) {
-    width: min(230px, calc(62vw - 28px));
     flex-wrap: nowrap;
   }
   .gameDock > .row:not(.portraits) button {
@@ -1571,7 +1676,7 @@ main:has(#mini) button:hover {
     flex: 1 1 auto;
   }
   .gameDock > .row:last-child button:not(.gold) {
-    flex: 0 0 30px;
+    flex: 0 0 32px;
   }
   .gameDock .mapVolume {
     align-self: stretch;
@@ -1666,7 +1771,7 @@ main:has(#mini) button:hover {
 }
 @media (max-width: 1119px) {
   .gameDock {
-    left: max(106px, calc(env(safe-area-inset-left) + 100px));
+    left: max(116px, calc(env(safe-area-inset-left) + 112px));
     right: 12px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "tools people" "wood travel";
@@ -1691,12 +1796,21 @@ main:has(#mini) button:hover {
   }
 }
 @media (max-width: 610px) {
+  main {
+    --mini-size: clamp(92px, 27vw, 114px);
+  }
+  #mini {
+    width: var(--mini-size);
+    height: var(--mini-size);
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
   .gameDock {
-    left: 8px;
-    right: 8px;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "people people" "wood wood" "travel travel";
-    gap: 4px;
+    gap: 5px;
   }
   .gameDock .tools {
     grid-area: auto;
@@ -1720,8 +1834,8 @@ main:has(#mini) button:hover {
     display: none;
   }
   .gameDock > .row:not(.portraits) {
-    justify-self: center;
-    width: min(100% - 190px, 340px);
+    justify-self: end;
+    width: calc(100% - var(--mini-size) - 10px);
   }
   .gameDock .tools button {
     height: auto;
@@ -1739,15 +1853,13 @@ main:has(#mini) button:hover {
     justify-content: safe center;
     pointer-events: auto;
     scrollbar-width: none;
+    margin-bottom: max(6px, calc(var(--mini-size) - 78px));
   }
   .gameDock .tools small {
     max-width: 20vw;
   }
 }
 @media (max-width: 470px) {
-  .gameDock > .row:not(.portraits) {
-    width: calc(62vw - 28px);
-  }
   .gameDock .construction button,
   .gameDock .travel button {
     padding-inline: 2px;
@@ -1938,8 +2050,8 @@ main:has(#mini) button:hover {
 }
 @media (max-width: 610px) {
   .gameDock .resources {
-    justify-self: center;
-    width: min(100% - 190px, 340px);
+    justify-self: end;
+    width: calc(100% - var(--mini-size) - 10px);
   }
   .gameDock .resources button {
     font-size: 12px;
@@ -1951,9 +2063,6 @@ main:has(#mini) button:hover {
   }
 }
 @media (max-width: 470px) {
-  .gameDock .resources {
-    width: calc(62vw - 28px);
-  }
   .gameDock .resources button {
     font-size: clamp(10px, 2.9vw, 12px);
   }

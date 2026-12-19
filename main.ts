@@ -649,8 +649,19 @@ function finale() {
   const list = gift.photos
     .slice()
     .sort((a, b) => a.month - b.month || a.day - b.day);
+  const musicUrl = g.track
+    ? media(g.track)
+    : "/music/" + Math.max(0, tracks.indexOf(g.music)) + ".mp3";
   show('<section id="ending"></section>');
-  endShow = runFinale($("#ending"), g, list, src, media, previewEnd, fireworks);
+  endShow = runFinale(
+    $("#ending"),
+    { ...g, musicUrl },
+    list,
+    src,
+    media,
+    previewEnd,
+    fireworks,
+  );
 }
 window.addEventListener("resize", () => $(".chooser")?.remove());
 let busy = false;
