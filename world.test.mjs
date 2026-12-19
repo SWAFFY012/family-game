@@ -167,3 +167,22 @@ test("routes detour around trunks, bushes and cabins, then reopen after cutting"
   }
   assert.deepEqual(terrain(156, [p], [], new Set([0]), []).route(a, b), [b]);
 });
+
+test("walkers detour around all three snowmen", () => {
+  const map = terrain(180, [], [], new Set(), []);
+  for (const [x, y] of [
+    [-54, 91],
+    [54, 266],
+    [54, 2016],
+  ]) {
+    const a = { x: x - 25, y: y - 12 },
+      b = { x: x + 25, y: y - 12 };
+    assert.equal(map.clear(a, b), false);
+    let prev = a;
+    for (const next of map.route(a, b)) {
+      assert.ok(map.clear(prev, next));
+      prev = next;
+    }
+    assert.deepEqual(prev, b);
+  }
+});

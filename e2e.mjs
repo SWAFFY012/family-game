@@ -42,10 +42,11 @@ try {
   const click = (p, t) => p.getByText(t, { exact: true }).first().click();
   await shot(a, "home");
   await click(a, "TR");
-  await click(a, "Özellikler");
-  await click(a, "Takvim");
+  await click(a, "Aylık fotoğraflar");
   await a.getByText("Ocak", { exact: true }).waitFor();
   await click(a, "EN");
+  await a.locator('[data-a="home"]').click();
+  await click(a, "Characteristics");
   await click(a, "Family");
   await a.locator('[data-field="hat:0"]').selectOption("Headphones");
   await a.locator('[data-field="eyes:0"]').selectOption("Round");
@@ -63,8 +64,8 @@ try {
   ]);
   await a.locator("#track").setInputFiles(dir + "/tone.mp3");
   await a.getByText("Remove MP3").waitFor();
-  await click(a, "Family");
-  await click(a, "Calendar");
+  await a.locator('[data-a="home"]').click();
+  await click(a, "Monthly photos");
   await a.locator('[data-a="month:1"]').click();
   await a.locator('[data-a="datepick:14"]').click();
   await a
@@ -73,11 +74,12 @@ try {
   await a.locator(".photo img").first().waitFor();
   await a.getByText("Saved", { exact: true }).waitFor();
   await a.reload();
-  await click(a, "Characteristics");
-  await click(a, "Calendar");
+  await click(a, "Monthly photos");
   await a.locator('[data-a="month:1"]').click();
   await a.locator(".calendar img").waitFor();
   await shot(a, "calendar-edit");
+  await a.locator('[data-a="home"]').click();
+  await click(a, "Characteristics");
   await click(a, "Share");
   await click(a, "Create link");
   const link = await a.locator("#link").inputValue();
@@ -89,6 +91,10 @@ try {
     await shot(g, "spring");
     await click(g, "Play");
     await shot(g, "map");
+    const slider = g.locator(".mapVolume input");
+    await slider.press("Home");
+    await slider.press("ArrowRight");
+    assert.equal(await g.evaluate(() => localStorage.volume), "0.01");
     await g.waitForFunction(
       () => window.scoreLength > 70 && window.scoreChannels === 2,
     );

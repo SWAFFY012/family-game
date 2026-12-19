@@ -222,6 +222,7 @@ function controls() {
 ${mode === "home" ? btn("season", icon("M9 2h5v3h-5zM4 6h3v3H4zm13 0h3v3h-3zM7 10h10v7H7zm-5 1h3v3H2zm17 0h3v3h-3zM10 19h4v3h-4z") + "<span>Season</span><small>" + seasons[season] + "</small>", "", 'aria-haspopup="true"') : ""}
 ${btn("weather", cloud + "<span>Weather</span><small>" + weather + "</small>", "", "aria-haspopup=true")}
 ${btn("music", note + "<span>Music</span><small>" + currentTrack() + "</small>", "", "aria-haspopup=true")}
+${mode === "map" ? `<label class="mapVolume">${icon("M3 9h4l5-5v16l-5-5H3zM15 8l4 4-4 4z")}<input type="range" min="0" max="1" step=".01" aria-label="${T("Volume")}" value="${volume()}"></label>` : ""}
 </div>`;
 }
 function chooser(kind: string) {
@@ -249,7 +250,7 @@ function chooser(kind: string) {
     "beforeend",
     `<section class="chooser" data-kind="${kind}" style="left:${innerWidth < 350 ? innerWidth / 2 : left}px;bottom:${innerHeight - anchor.top + 8}px;max-height:${anchor.top - 16}px"><header>${kind}<small>${climate ? "across the whole map" : isSeason ? "Home screen" : "original soundtrack"}</small></header>
  ${values.map(([name, desc], i) => btn((climate ? "climate:" : isSeason ? "seasonpick:" : "track:") + i, `<b>${name}</b><small>${desc}</small>`, picked === name ? "picked" : "", 'aria-pressed="' + (picked === name) + '"')).join("")}
- ${climate || isSeason ? "" : `<label class="volume">Volume <input type=range aria-label="Volume" min=0 max=1 step=.01 value="${volume()}"></label>`}</section>`,
+ ${climate || isSeason || mode === "map" ? "" : `<label class="volume">Volume <input type=range aria-label="Volume" min=0 max=1 step=.01 value="${volume()}"></label>`}</section>`,
   );
   localize($(".chooser"));
 }
@@ -271,7 +272,7 @@ function home() {
  <div class="transport">${btn("toggle", playing() ? "Ⅱ" : "▶", "gold", 'aria-label="Play or pause"')}${btn("skip", icon("M4 5v14l11-7zM16 5h3v14h-3z"), "", 'aria-label="Next track"')}<div><b>${currentTrack()}</b><small>Our Year · Original soundtrack</small></div>
  <input type="range" min="0" max="1" step=".01" aria-label="Volume" value="${volume()}"></div>
  </div></div>
- <div class="launch">${start}${key ? "" : btn("edit", '<span aria-hidden="true">🎨</span><span>Characteristics</span>')}</div>`);
+ <div class="launch">${start}${key ? "" : btn("edit", '<span aria-hidden="true">🎨</span><span>Characteristics</span>') + btn("photos", '<span aria-hidden="true">📷</span><span>Monthly photos</span>')}</div>`);
 }
 let started = false;
 function playIfStarted() {
@@ -347,7 +348,7 @@ ${link ? `<input id="link" readonly value="${location.origin}/?gift=${encodeURIC
 ${btn("publish", link ? "Update gift" : "Create link", "gold")}
 <div class="block"><h3>Creator access</h3><p>Keep your recovery key private. You’ll need it if you clear cookies. A new key replaces the previous one.</p><div class="row">${btn("key", "Download new key")}${btn("delete", "Delete game", "danger")}</div></div>`;
   panel(
-    `<div class="bar"><h2>Characteristics</h2>${btn("save", dirty || saving ? "Save" : "Saved", "link", 'id="status"')}${btn("preview", "▶ Preview")}${btn("home", "×")}</div><nav>${tabs.map((t, i) => btn("tab:" + i, t, i === tab ? "active" : "")).join("")}</nav>${block}`,
+    `<div class="bar"><h2>${tab === 1 ? "Monthly photos" : "Characteristics"}</h2>${btn("save", dirty || saving ? "Save" : "Saved", "link", 'id="status"')}${btn("preview", "▶ Preview")}${btn("home", "×")}</div>${tab === 1 ? "" : `<nav>${tabs.map((t, i) => (i === 1 ? "" : btn("tab:" + i, t, i === tab ? "active" : ""))).join("")}</nav>`}${block}`,
   );
 }
 async function upload(file: File, a: string) {
@@ -621,7 +622,9 @@ root.onclick = async (e) => {
       case "start":
         begin();
         break;
+      case "photos":
       case "edit":
+        tab = a === "photos" ? 1 : 0;
         if (!exists) {
           dirty = true;
           await save();

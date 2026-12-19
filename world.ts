@@ -1,4 +1,12 @@
-import { forest, terrain, bridge, rivers, cabins, type XY } from "./terrain.ts";
+import {
+  forest,
+  terrain,
+  bridge,
+  rivers,
+  snowmen,
+  cabins,
+  type XY,
+} from "./terrain.ts";
 import { accessories } from "./wardrobe.ts";
 export type Hero = {
   name: string;
@@ -799,9 +807,9 @@ function scenery(top: number) {
     r(x - 1, y - 47, 2, 2, ink);
     glow(x, y - 35, 37);
     glow(x, y - 35, 12);
-    if (i === 0 || i === 1 || i === 11) {
-      let a = -side * 54,
-        b = y + 91;
+    const snowman = snowmen.find((p) => p.y === y + 91);
+    if (snowman) {
+      const { x: a, y: b } = snowman;
       for (let j of [0, 1]) {
         let rad = 10 - j * 3;
         for (let q = -rad; q <= rad; q++) {

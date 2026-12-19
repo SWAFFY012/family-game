@@ -1,6 +1,10 @@
 export type XY = { x: number; y: number };
 export const rivers = [1, 4, 7, 10].map((i) => i * 175 + 117);
 export const bridge = (y: number) => 19 * Math.sin(y * 0.018);
+export const snowmen = [0, 1, 11].map((i) => ({
+  x: i % 2 ? 54 : -54,
+  y: i * 175 + 91,
+}));
 export const cabins = [0, 3, 6, 9].map((i) => ({
   x: i % 2 ? -70 : 70,
   y: i * 175 + 118,
@@ -77,6 +81,7 @@ export function terrain(
     for (let x = -half * 4; x <= half * 4; x += 4)
       if (Math.abs(x - bridge(y)) > 13) block(x, y, 0, 24, 24);
   }
+  for (const p of snowmen) block(p.x, p.y, 18, 30, 15);
   for (const p of cabins) block(p.x, p.y, 29, 39, 6);
   for (const p of builds)
     if (p.type === "Cabin") block(p.x, p.y, 27, 36, 6);

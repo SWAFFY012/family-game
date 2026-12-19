@@ -1466,3 +1466,59 @@ main:has(.shade) .panel {
   padding-right: 9px;
   border-right: 1px solid #ffffff40;
 }
+.launch:has([data-a="photos"]) {
+  display: grid;
+  width: min(440px, 94vw);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.launch button.gold {
+  grid-column: 1/-1;
+}
+.launch button:not(.gold) {
+  font-size: clamp(13px, 3.8vw, 17px);
+  padding: 6px;
+  gap: 7px;
+}
+.mapVolume {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #12132ce8;
+  border: 1px solid #ffffff20;
+  pointer-events: auto;
+}
+.mapVolume input[type="range"] {
+  width: clamp(65px, 18vw, 112px);
+  margin: 0 0 0 5px;
+  height: 32px;
+  touch-action: none;
+}
+@media (max-width: 520px) {
+  .gameDock .tools button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 9px;
+  }
+  .gameDock .tools button svg {
+    display: none;
+  }
+  .gameDock .tools small {
+    max-width: min(20vw, 82px);
+    font-size: 10px;
+  }
+  .launch button:not(.gold) {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .mapVolume {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  .launch:has([data-a="photos"]) {
+    display: flex;
+    width: auto;
+  }
+}

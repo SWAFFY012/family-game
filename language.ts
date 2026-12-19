@@ -16,6 +16,7 @@ const words: Record<string, string> = {
   "Restore with a key": "Anahtarla geri yükle",
   "Create game": "Oyun oluştur",
   "Start game": "Oyuna başla",
+  "Monthly photos": "Aylık fotoğraflar",
   Characteristics: "Özellikler",
 
   Season: "Mevsim",
