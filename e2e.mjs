@@ -120,7 +120,19 @@ try {
       );
     }
     await shot(g, "map");
-    await g.touchscreen.tap(90, 560);
+    // Find the orange nose in the snowy field rather than assuming a fixed spawn.
+    const nose = await g.locator("body > canvas").evaluate((canvas) => {
+      const { width: w, height: h } = canvas;
+      const data = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+      for (let y = Math.floor(h * 0.6); y < h * 0.76; y++)
+        for (let x = 0; x < w * 0.25; x++) {
+          const i = (y * w + x) * 4;
+          if (data[i] === 238 && data[i + 1] === 121 && data[i + 2] === 56)
+            return [(x * innerWidth) / w, (y * innerHeight) / h];
+        }
+    });
+    assert.ok(nose);
+    await g.touchscreen.tap(...nose);
     await click(g, "Break");
     await g.locator(".reward.frost").waitFor();
     await g.waitForTimeout(1700);
@@ -128,7 +140,7 @@ try {
     await click(g, "Got it");
     await g.locator(".snowCount").click();
     await click(g, "Throw a snowball");
-    await g.touchscreen.tap(260, 380);
+    await g.touchscreen.tap(130, 320);
     await g.locator(".snowCount").filter({ hasText: "2" }).waitFor();
     await g.locator('[data-a="exit"]').click();
     await click(g, "Play");

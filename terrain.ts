@@ -1,11 +1,46 @@
 export type XY = { x: number; y: number };
 export const rivers = [1, 4, 7, 10].map((i) => i * 175 + 117);
 export const bridge = (y: number) => 19 * Math.sin(y * 0.018);
-export const snowmen = [0, 1, 11].map((i) => ({
-  x: i % 2 ? 54 : -54,
-  y: i * 175 + 91,
-}));
-snowmen.push({ x: 61, y: 56 }, { x: -60, y: 205 }, { x: -55, y: 1986 });
+// Pick a new winter layout on reset, never on a camera or viewport change.
+export function winterFigures(
+  plants: ReturnType<typeof forest>,
+  random = Math.random,
+) {
+  const result: XY[] = [];
+  function pick(
+    side: number,
+    near: number,
+    far: number,
+    low: number,
+    high: number,
+  ) {
+    const pool: XY[] = [];
+    for (let y = low; y <= high; y += 3)
+      for (let d = near; d <= far; d += 3) {
+        const x = side * d;
+        const overlaps = (p: XY, dx: number, above: number, below: number) =>
+          Math.abs(p.x - x) < dx && y >= p.y - above && y <= p.y + below;
+        if (
+          plants.trees.some((p) => overlaps(p, 28, 58, 30)) ||
+          plants.bushes.some((p) => overlaps(p, 23, 23, 30)) ||
+          cabins.some((p) => overlaps(p, 39, 55, 33)) ||
+          result.some((p) => overlaps(p, 42, 45, 45))
+        )
+          continue;
+        if (Math.abs(x) < 80 && Math.abs(y - Math.round(y / 175) * 175) < 36)
+          continue;
+        pool.push({ x, y });
+      }
+    if (pool.length) result.push(pool[Math.floor(random() * pool.length)]);
+  }
+  pick(-1, 60, 78, 87, 119);
+  pick(1, 98, 137, 42, 255);
+  pick(-1, 100, 137, 174, 255);
+  pick(1, 58, 94, 42, 255);
+  pick(-1, 60, 134, 1936, 2010);
+  pick(1, 80, 134, 1936, 2010);
+  return result;
+}
 export const cabins = [0, 3, 6, 9].map((i) => ({
   x: i % 2 ? -70 : 70,
   y: i * 175 + 118,
@@ -47,7 +82,7 @@ export function terrain(
   bushes: XY[],
   cut: Set<number>,
   builds: (XY & { type: string })[],
-  figures = snowmen,
+  figures: XY[] = [],
 ) {
   const half = Math.ceil(limit / 4),
     width = half * 2 + 1;

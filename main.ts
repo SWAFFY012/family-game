@@ -515,7 +515,7 @@ function reward(snow: boolean) {
  <h2>${T(snow ? "You found snowballs!" : "You found wood!")}</h2>
  <strong>+3 ${T(snow ? "Snowballs" : "Wood")}</strong>
  ${demo}
- <p>${T(snow ? "Tap ❄, choose Throw a snowball, then tap a family member, tree, bush or the ground." : "Build a cabin for 3 wood or light a campfire for 1.")}</p>
+ <p>${T(snow ? "Select your throwers and tap another hero. With All, everyone else throws at them. Use ❄ to aim at scenery." : "Build a cabin for 3 wood or light a campfire for 1.")}</p>
  ${snow ? `<p>${T("Build a snowman for 5 snowballs or an igloo for 10.")}</p>` : ""}
  ${btn("closeReward", T("Got it"), "gold")}
  </div></dialog>`,

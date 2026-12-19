@@ -6,7 +6,9 @@ export function navigation(
   visit: (i: number) => void,
 ) {
   let drag: { id: number; x: number; y: number; moved: boolean } | undefined;
+  canvas.onpointerleave = world.unhover;
   canvas.onpointerdown = (e) => {
+    world.unhover();
     if (document.querySelector(".chooser")) {
       document.querySelector(".chooser")?.remove();
       return;

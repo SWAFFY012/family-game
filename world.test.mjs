@@ -173,15 +173,23 @@ test("routes detour around trunks, bushes and cabins, then reopen after cutting"
 });
 
 test("walkers detour around the original and additional snowmen", () => {
-  const map = terrain(180, [], [], new Set(), []);
-  for (const [x, y] of [
+  const figures = [
     [-54, 91],
     [54, 266],
     [54, 2016],
     [61, 56],
     [-60, 205],
     [-55, 1986],
-  ]) {
+  ];
+  const map = terrain(
+    180,
+    [],
+    [],
+    new Set(),
+    [],
+    figures.map(([x, y]) => ({ x, y })),
+  );
+  for (const [x, y] of figures) {
     const a = { x: x - 25, y: y - 12 },
       b = { x: x + 25, y: y - 12 };
     assert.equal(map.clear(a, b), false);
@@ -196,7 +204,8 @@ test("walkers detour around the original and additional snowmen", () => {
 
 test("breaking a snowman awards three shots once and frees its footprint", () => {
   draw(0, 20000);
-  world.point({ clientX: 90, clientY: 558 }, () => {});
+  const p = world.position().figures[0];
+  world.point({ clientX: (99 + p.x) * 2, clientY: (188 + p.y) * 2 }, () => {});
   for (let now = 20050; now <= 22000; now += 50)
     world.render(now, family, "map", [], "Clear");
   const spot = world.snowSpot();
@@ -217,7 +226,8 @@ test("breaking a snowman awards three shots once and frees its footprint", () =>
 
 test("map snowman returns after two minutes, not before", () => {
   draw(0, 30000);
-  world.point({ clientX: 90, clientY: 558 }, () => {});
+  const p = world.position().figures[0];
+  world.point({ clientX: (99 + p.x) * 2, clientY: (188 + p.y) * 2 }, () => {});
   for (let now = 30050; now <= 32000; now += 50)
     world.render(now, family, "map", [], "Clear");
   const count = world.position().figures.length;
@@ -244,7 +254,7 @@ test("collect from six snowmen and pay separately for an igloo and a snowman", (
   };
   for (const { x, y } of [...world.position().figures]) {
     clickAt(x, y - 10);
-    for (let i = 0; i < 80; i++)
+    for (let i = 0; i < 120; i++)
       world.render((now += 50), family, "map", [], "Clear");
     assert.ok(world.breakSnowman(), JSON.stringify({ x, y }));
   }
@@ -261,4 +271,56 @@ test("collect from six snowmen and pay separately for an igloo and a snowman", (
   assert.ok(world.place());
   assert.equal(world.balls(), 3);
   assert.equal(world.logs(), 0);
+});
+
+test("clicking another walker spends one snowball per selected thrower", () => {
+  let now = 400000;
+  const heroes = Array(5).fill(family[0]);
+  world.reset(5, 0);
+  const frame = () => world.render((now += 50), heroes, "map", [], "Clear");
+  frame();
+  const tap = (p) => {
+    const s = world.position();
+    world.point(
+      {
+        clientX: (p.x + Math.round(99 - 0.5 - s.horizontal)) * 2,
+        clientY: (p.y - 12 - Math.round(s.center - 426 * 0.47)) * 2,
+      },
+      () => assert.fail(),
+    );
+  };
+  tap(world.position().figures[0]);
+  for (let j = 0; j < 65; j++) frame();
+  assert.ok(world.breakSnowman());
+  world.select([0]);
+  tap(world.position().party[1]);
+  assert.equal(world.balls(), 2);
+  world.select([0, 1, 2]);
+  tap(world.position().party[4]);
+  assert.equal(world.balls(), 0);
+});
+
+test("All throws at the tapped hero, who keeps out of the volley", () => {
+  let now = 500000;
+  const heroes = Array(3).fill(family[0]);
+  world.reset(3, 0);
+  const frame = () => world.render((now += 50), heroes, "map", [], "Clear");
+  frame();
+  const tap = (p) => {
+    const s = world.position();
+    world.point(
+      {
+        clientX: (p.x + Math.round(98.5 - s.horizontal)) * 2,
+        clientY: (p.y - 12 - Math.round(s.center - 426 * 0.47)) * 2,
+      },
+      () => assert.fail(),
+    );
+  };
+  tap(world.position().figures[0]);
+  for (let j = 0; j < 65; j++) frame();
+  assert.ok(world.breakSnowman());
+  tap(world.position().party[0]);
+  assert.equal(world.balls(), 1);
+  tap(world.position().party[1]);
+  assert.equal(world.balls(), 0);
 });

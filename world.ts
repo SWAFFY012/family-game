@@ -3,7 +3,7 @@ import {
   terrain,
   bridge,
   rivers,
-  snowmen,
+  winterFigures,
   cabins,
   type XY,
 } from "./terrain.ts";
@@ -532,7 +532,8 @@ export function flyover(fraction: number | null) {
   flight = fraction === null ? null : clamp(fraction);
 }
 let focusTree = -1;
-let figures = [...snowmen],
+let snowmen: XY[] = [],
+  figures: XY[] = [],
   focusSnow: XY | undefined,
   snow = 0,
   aiming = false;
@@ -598,24 +599,65 @@ export function breakSnowman() {
   refresh();
   return true;
 }
-function toss(x: number, y: number) {
-  const victim = party.find(
-    (p) => Math.abs(p.x - x) < 10 && y >= p.y - 29 && y <= p.y + 3,
-  );
-  const a = party[selected.find((i) => party[i] !== victim) ?? selected[0]];
-  shots.push({ start: t, from: { x: a.x, y: a.y - 14 }, to: { x, y }, victim });
-  snow--;
+let pointer: MouseEvent | undefined;
+export function unhover() {
+  pointer = undefined;
+  canvas.style.cursor = "";
+}
+function targetAt(x: number, y: number) {
+  if (!snow || placing || party.length < 2) return;
+  let best: Point | undefined;
+  for (const p of party) {
+    if (
+      Math.abs(p.x - x) <= 10 &&
+      y >= p.y - 29 &&
+      y <= p.y + 3 &&
+      (!best || p.y >= best.y)
+    )
+      best = p;
+  }
+  if (
+    best &&
+    selected.length !== party.length &&
+    selected.includes(party.indexOf(best))
+  )
+    return;
+  return best;
+}
+function toss(x: number, y: number, victim?: Point) {
+  const throwers = victim
+    ? selected.filter((i) => party[i] !== victim)
+    : [selected[0]];
+  for (let j = 0; j < throwers.length && snow; j++) {
+    if (snow < throwers.length - j) {
+      const pick = j + Math.floor(Math.random() * (throwers.length - j));
+      [throwers[j], throwers[pick]] = [throwers[pick], throwers[j]];
+    }
+    const a = party[throwers[j]];
+    shots.push({
+      start: t + j * 0.07,
+      from: { x: a.x, y: a.y - 14 },
+      to: { x, y },
+      victim,
+    });
+    snow--;
+  }
   aiming = false;
 }
 function hitTime(p: Point) {
-  const hit = shots.find((s) => s.victim === p && t >= s.start + 0.54);
-  return hit ? Math.max(0, 1 - (t - hit.start - 0.54) * 3) : 0;
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const hit = shots[i];
+    if (hit.victim === p && t >= hit.start + 0.54)
+      return Math.max(0, 1 - (t - hit.start - 0.54) * 3);
+  }
+  return 0;
 }
 function snowEffects() {
   shots = shots.filter((s) => t - s.start < 1.4);
   for (const shot of shots) {
     const { start, from, to, victim, smash } = shot;
     const age = t - start;
+    if (age < 0) continue;
     const x = victim ? victim.x : to.x,
       y = victim ? victim.y - 14 : to.y;
     if (!smash && age < 0.54) {
@@ -677,7 +719,9 @@ export function reset(n: number, m: number) {
   cam = goal = m * 175;
   rebuilding.clear();
   snow = 0;
+  snowmen = winterFigures(forest(176));
   figures = [...snowmen];
+  pointer = undefined;
   shots = [];
   focusSnow = undefined;
   wood = 0;
@@ -739,8 +783,15 @@ const trees = (i: number) => plants.trees[i];
 const treeHeight = (i: number) => Math.round(62 * (0.65 + (i % 4) * 0.1));
 export function point(e: MouseEvent, open: (i: number) => void) {
   let { x, y } = coords(e);
-  if (aiming) {
-    toss(x, y);
+  const victim = targetAt(x, y);
+  if (
+    aiming &&
+    !victim &&
+    party.some((p) => Math.abs(p.x - x) <= 10 && y >= p.y - 29 && y <= p.y + 3)
+  )
+    return;
+  if (aiming || victim) {
+    toss(x, y, victim);
     return;
   }
   if (placing) {
@@ -837,6 +888,7 @@ export function startBuild(type: string) {
   return true;
 }
 export function hover(e: MouseEvent) {
+  if ((e as PointerEvent).pointerType !== "touch") pointer = e;
   if (placing && !locked && (e as PointerEvent).pointerType !== "touch")
     candidate = coords(e);
 }
@@ -1147,7 +1199,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
       k = Math.min(
         1,
         (dt *
-          Math.max(83, Math.hypot(a.tx - a.x, a.ty - a.y) * 3.9) *
+          Math.max(55, Math.hypot(a.tx - a.x, a.ty - a.y) * 2.55) *
           (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );
@@ -1263,6 +1315,22 @@ function map(heroes: Hero[], done: number[], dt: number) {
     }
     if (!done.includes(i)) star(x, y - 36 + 2 * Math.sin(t * 4), 3, "#ff9229");
   }
+  const mouse = pointer && flight === null ? coords(pointer) : undefined;
+  const highlight = mouse ? targetAt(mouse.x, mouse.y) : undefined;
+  if (mouse) canvas.style.cursor = highlight || aiming ? "crosshair" : "";
+  if (highlight) {
+    const { x, y } = highlight;
+    glow(x, y - 14, 24, "#72f4ff");
+    const bob = Math.round(2 * Math.sin(t * 7));
+    for (const side of [-1, 1]) {
+      const u = x + side * 12;
+      r(u, y - 30 + bob, 2, 7, "#afffff");
+      r(u, y - 30 + bob, -side * 6, 2, "#fff");
+      r(u, y - 4 - bob, 2, 7, "#afffff");
+      r(u, y + 2 - bob, -side * 6, 2, "#fff");
+    }
+    snowball(x, y - 38 + bob, 5);
+  }
   if (flight === null)
     party
       .map((a, i) => ({ a, i }))
@@ -1273,7 +1341,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
           a.y - 6 * Math.sin(hitTime(a) * Math.PI),
           heroes[i],
           Math.hypot(a.tx - a.x, a.ty - a.y) > 1,
-          selected.includes(i),
+          a !== highlight && selected.includes(i),
           1,
           a.ty < a.y - 1,
         ),
