@@ -100,3 +100,70 @@ test("every photo has a distinct position in the finale, including large albums"
     }
   }
 });
+
+test("Chop follows the trunk during horizontal pan", () => {
+  draw(0, 16000);
+  world.point({ clientX: 52, clientY: 365 }, () => {});
+  for (let t = 16050; t < 18000; t += 50)
+    world.render(t, family, "map", [], "Clear");
+  const spot = world.chopSpot();
+  assert.ok(spot);
+  world.pan(56, 0);
+  assert.equal(Math.round(world.chopSpot().left - spot.left), 56);
+  world.chop(spot.id);
+  assert.equal(world.logs(), 3);
+});
+
+import { forest, terrain, rivers, bridge } from "./terrain.ts";
+test("forest stays stable and clear of all four rivers on wider displays", () => {
+  const small = forest(156),
+    wide = forest(520);
+  for (const key of ["trees", "bushes"]) {
+    assert.deepEqual(wide[key].slice(0, small[key].length), small[key]);
+    for (const p of wide[key])
+      for (const y of rivers)
+        assert.ok(p.y < y - 21 || p.y - (key === "trees" ? 62 : 13) > y + 18);
+  }
+});
+test("walkers use every bridge in both directions", () => {
+  const { trees, bushes } = forest(240);
+  const map = terrain(240, trees, bushes, new Set(), []);
+  for (const side of [-1, 1]) {
+    let a = { x: 48, y: side === 1 ? 10 : 1940 };
+    const goal = { x: 48, y: 1950 - a.y };
+    const path = map.route(a, goal);
+    assert.equal(path.at(-1).y, goal.y);
+    const crossed = new Set();
+    for (const b of path) {
+      assert.ok(map.clear(a, b));
+      for (const y of rivers)
+        if ((a.y - y) * (b.y - y) <= 0 && a.y !== b.y) {
+          const x = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+          assert.ok(Math.abs(x - bridge(y)) < 16);
+          crossed.add(y);
+        }
+      a = b;
+    }
+    assert.equal(crossed.size, 4);
+  }
+});
+test("routes detour around trunks, bushes and cabins, then reopen after cutting", () => {
+  const a = { x: -60, y: 50 },
+    b = { x: 60, y: 50 },
+    p = { x: 0, y: 55 };
+  for (const map of [
+    terrain(156, [p], [], new Set(), []),
+    terrain(156, [], [p], new Set(), []),
+    terrain(156, [], [], new Set(), [{ ...p, type: "Cabin" }]),
+  ]) {
+    assert.equal(map.clear(a, b), false);
+    const path = map.route(a, b);
+    assert.ok(path.length > 1);
+    let prev = a;
+    for (const next of path) {
+      assert.ok(map.clear(prev, next));
+      prev = next;
+    }
+  }
+  assert.deepEqual(terrain(156, [p], [], new Set([0]), []).route(a, b), [b]);
+});

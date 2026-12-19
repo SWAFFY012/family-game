@@ -1,3 +1,4 @@
+import { forest, terrain, bridge, rivers, cabins, type XY } from "./terrain.ts";
 import { accessories } from "./wardrobe.ts";
 export type Hero = {
   name: string;
@@ -444,6 +445,7 @@ function landscape(heroes: Hero[]) {
   }
 }
 type Point = {
+  path: XY[];
   tracks: { x: number; y: number; time: number }[];
   stride: number;
   foot: number;
@@ -516,7 +518,7 @@ export function select(ids: number[]) {
 export function reset(n: number, m: number) {
   party = Array.from({ length: n }, (_, j) => {
     const p = target(0, m * 175 + 38, j, n);
-    return { ...p, x: p.tx, y: p.ty, tracks: [], stride: 0, foot: 1 };
+    return { ...p, x: p.tx, y: p.ty, path: [], tracks: [], stride: 0, foot: 1 };
   });
   select(party.map((_, i) => i));
   horizontal = 0;
@@ -526,14 +528,29 @@ export function reset(n: number, m: number) {
   wood = 0;
   builds = [];
   cut.clear();
+  refresh();
   arrive = null;
   focusTree = -1;
   cancel();
 }
-function move(x: number, y: number) {
-  selected.forEach((id, j) =>
-    Object.assign(party[id], target(x, y, j, selected.length)),
-  );
+function plan(a: Point, x: number, y: number) {
+  a.path = land.route(a, { x, y });
+  const dest = a.path.at(-1)!;
+  a.tx = dest.x;
+  a.ty = dest.y;
+}
+function move(x: number, y: number, trunk?: XY) {
+  selected.forEach((id, j) => {
+    const { tx, ty } = target(x, y, j, selected.length);
+    const [dx, dy] = offsets[j];
+    if (trunk)
+      plan(
+        party[id],
+        trunk.x - Math.sign(trunk.x) * (j ? 20 + Math.abs(dx) : 0),
+        trunk.y + 12 + Math.max(0, dy),
+      );
+    else plan(party[id], tx, ty);
+  });
   ping = t;
   goal = y;
   arrive = null;
@@ -552,10 +569,17 @@ function coords(e: MouseEvent) {
     y: Math.round((e.clientY / innerHeight) * h + Math.round(cam - h * 0.47)),
   };
 }
-const ids = Array.from({ length: 94 }, (_, i) => i);
-function trees(i: number) {
-  return { x: (i % 2 ? 1 : -1) * (72 + ((i * 47) % 10)), y: i * 22 - 60 };
+let radius = 0,
+  plants = forest(0),
+  ids: number[] = [],
+  land: ReturnType<typeof terrain>;
+function refresh() {
+  radius = Math.max(radius, extent() + 20, 176);
+  plants = forest(radius);
+  ids = plants.trees.map((_, i) => i);
+  land = terrain(radius, plants.trees, plants.bushes, cut, builds);
 }
+const trees = (i: number) => plants.trees[i];
 const treeHeight = (i: number) => Math.round(62 * (0.65 + (i % 4) * 0.1));
 export function point(e: MouseEvent, open: (i: number) => void) {
   let { x, y } = coords(e);
@@ -581,14 +605,10 @@ export function point(e: MouseEvent, open: (i: number) => void) {
   });
   if (id !== undefined) {
     const p = trees(id);
-    move(p.x - Math.sign(p.x) * 12, p.y + 5);
-    // Keep one walker at the trunk and distribute companions towards the path.
-    selected.forEach((k, j) => {
-      const [dx, dy] = offsets[j];
-      party[k].tx =
-        p.x - Math.sign(p.x) * (12 + Math.abs(dx) + (dx < 0 ? 16 : 0));
-      party[k].ty = p.y + 5 + dy;
-    });
+    move(p.x, p.y, p);
+    if (Math.abs(p.x - horizontal) > w / 2 - 19)
+      horizontal = Math.max(-margin, Math.min(margin, p.x));
+    goal = p.y - Math.max(0, treeHeight(id) + 30 - h * 0.47);
     focusTree = id;
     return;
   }
@@ -608,14 +628,17 @@ export function chopSpot() {
   const p = trees(id);
   return {
     id,
-    left: Math.max(43, Math.min(innerWidth - 43, (p.x / w + 0.5) * innerWidth)),
-    top: ((p.y - treeHeight(id) - 4 - cam) / h + 0.47) * innerHeight,
+    left: ((p.x + Math.round(w / 2 - horizontal)) * innerWidth) / w,
+    top:
+      ((p.y - treeHeight(id) - 4 - Math.round(cam - h * 0.47)) * innerHeight) /
+      h,
   };
 }
 export function chop(id: number) {
   if (!near(id) || placing) return;
   cut.add(id);
   wood += 3;
+  refresh();
   focusTree = -1;
 }
 let placing = "",
@@ -653,13 +676,20 @@ function valid(x: number, y: number) {
     )
   )
     return false;
-  for (
-    let i = Math.max(0, Math.floor((y + 60 - b - 6) / 22));
-    i < 94 && i * 22 - 60 < y + b + 6;
-    i++
+  if (
+    ids.some((i) => !cut.has(i) && overlaps(trees(i).x, trees(i).y, 14, 10)) ||
+    plants.bushes.some((p) => overlaps(p.x, p.y - 5, 11, 8))
   )
-    if (!cut.has(i) && overlaps(trees(i).x, trees(i).y, 6, 6)) return false;
-  if (party.some((p) => overlaps(p.x, p.y, 5, 4))) return false;
+    return false;
+  if (
+    party.some(
+      (p) =>
+        Math.abs(p.x - x) < a + 10 &&
+        p.y >= y - (placing === "Cabin" ? 39 : 16) &&
+        p.y <= y + 9,
+    )
+  )
+    return false;
   for (
     let i = Math.max(0, Math.floor(y / 175) - 1);
     i <= Math.min(11, Math.ceil(y / 175));
@@ -676,10 +706,7 @@ function valid(x: number, y: number) {
       return false;
     if (i % 3 === 1) {
       if (Math.abs(y - v - 117) < b + 23) return false;
-    } else if (
-      overlaps(side * 58, v + 67, 24, 8) ||
-      (i % 3 === 0 && overlaps(side * 70, v + 118, 25, 15))
-    )
+    } else if (i % 3 === 0 && overlaps(side * 70, v + 118, 25, 15))
       return false;
   }
   return true;
@@ -694,6 +721,8 @@ export function placement() {
 export function place() {
   if (!candidate || !placement()?.ready) return false;
   builds.push({ ...candidate, type: placing });
+  refresh();
+  for (const a of party) if (a.path.length) plan(a, a.tx, a.ty);
   wood -= placing === "Cabin" ? 3 : 1;
   cancel();
   return true;
@@ -790,7 +819,7 @@ function scenery(top: number) {
       r(a + 4, b - 9, 3, 10, "#e74b4d");
       for (let j = -4; j < 6; j += 4) r(a - 1, b + j, 2, 2, ink);
     }
-    if ([1, 4, 7, 10].includes(i)) {
+    if (rivers.includes(y + 117)) {
       let a = y + 104;
       for (let j = -extent(); j <= extent(); j++) {
         let b = a + Math.sin(j * 0.06) * 4;
@@ -810,7 +839,7 @@ function scenery(top: number) {
           r(x + 2, y - 1, 4, 1, "#c7fcff");
         }
       }
-      let bx = 19 * Math.sin((a + 13) * 0.018);
+      let bx = bridge(a + 13);
       r(bx - 25, a - 8, 50, 45, "#633947");
       for (let j = 0; j < 9; j++) {
         r(bx - 24, a - 8 + j * 5, 48, 4, "#bc7346");
@@ -821,16 +850,9 @@ function scenery(top: number) {
         for (let k = 0; k < 4; k++)
           r(bx + j - 1, a - 15 + k * 14, 6, 6, "#7f4550");
       }
-    } else {
-      for (let j = 0; j < 4; j++) {
-        let a = side * (39 + j * 11);
-        r(a, y + 64, 12, 3, "#774448");
-        r(a, y + 63, 12, 1, "#d78955");
-        r(a, y + 69, 12, 2, "#8e4c49");
-        r(a, y + 60, 4, 15, "#603746");
-        r(a, y + 60, 3, 3, white);
-      }
-      if (i % 3 === 0) cabin(side * 70, y + 118, 0.62, i === 0);
+    } else if (i % 3 === 0) {
+      const p = cabins[i / 3];
+      cabin(p.x, p.y, 0.62, i === 0);
     }
   }
 }
@@ -879,15 +901,17 @@ function trail(top: number) {
     dy = a.y - a.ty,
     d = Math.hypot(dx, dy);
   if (d < 1 && t - ping > 0.85) return;
-  for (let n = 1; n * 9 < d - 3; n++) {
-    const side = n % 2 ? 2 : -2;
-    const x = a.tx + (dx * n * 9 - dy * side) / d,
-      y = a.ty + (dy * n * 9 + dx * side) / d;
-    if (y < top - 10 || y > top + h + 10) continue;
-    glow(x, y, 7, gold);
-    r(x - 1, y - 1, 3, 3, "#ae713c");
-    r(x - 1, y - 1, 2, 2, white);
-    r(x + (dx * 3) / d, y + (dy * 3) / d, 1, 1, white);
+  let from: XY = a;
+  for (const to of a.path) {
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    for (let step = 8; step < len; step += 9) {
+      const x = from.x + ((to.x - from.x) * step) / len,
+        y = from.y + ((to.y - from.y) * step) / len;
+      if (y < top - 10 || y > top + h + 10) continue;
+      glow(x, y, 7, gold);
+      r(x - 1, y - 1, 2, 2, white);
+    }
+    from = to;
   }
   const radius = 4 + (((t - ping) * 11) % 8);
   glow(a.tx, a.ty, 18, gold);
@@ -907,12 +931,16 @@ function trail(top: number) {
 function map(heroes: Hero[], done: number[], dt: number) {
   let max = 0;
   for (let [i, a] of party.entries()) {
-    let dx = a.tx - a.x,
-      dy = a.ty - a.y,
+    const next = a.path[0];
+    if (!next) continue;
+    let dx = next.x - a.x,
+      dy = next.y - a.y,
       d = Math.hypot(dx, dy),
       k = Math.min(
         1,
-        (dt * Math.max(83, d * 3.9) * (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
+        (dt *
+          Math.max(83, Math.hypot(a.tx - a.x, a.ty - a.y) * 3.9) *
+          (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );
     if (d > 0) {
@@ -930,7 +958,8 @@ function map(heroes: Hero[], done: number[], dt: number) {
     }
     a.x += dx * k;
     a.y += dy * k;
-    max = Math.max(max, d);
+    if (k === 1) a.path.shift();
+    if (a.path.length) max = 1;
   }
   cam += (goal - cam) * Math.min(1, dt * 6);
   if (flight === null && max < 1 && arrive) {
@@ -971,7 +1000,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
     }
   }
   c.globalAlpha = 1;
-  for (let i = 0; i < 94; i++) {
+  for (const i of ids) {
     let { x, y } = trees(i);
     if (y < top - 5 || y > top + h + 65) continue;
     let k = season(y);
@@ -986,26 +1015,21 @@ function map(heroes: Hero[], done: number[], dt: number) {
         k === 3,
       );
   }
-  // Дальний лес за границами игровой тропы.
-  for (let col = 0; col * 38 + 127 < extent() + 17; col++)
-    for (let i = Math.floor(top / 52); i <= (top + h + 65) / 52; i++)
-      for (const side of [-1, 1]) {
-        const y = i * 52 + Math.sin(i * 31 + col * 13 + side) * 15;
-        const x = side * (130 + col * 38 + Math.sin(col + i) * 10);
-        if (i % 3 === 0) continue;
-        const k = season(y);
-        for (let d = -10; d <= 10; d++) {
-          let m = Math.round(Math.sqrt(100 - d * d));
-          r(x + d, y - m, 1, m + 3, k % 4 === 0 ? "#687b9c" : "#32694d");
-          r(
-            x + d,
-            y - m - 2,
-            1,
-            m * 0.7 + 2,
-            k % 4 === 0 ? "#dde6f8" : k === 3 ? "#da8241" : "#699757",
-          );
-        }
-      }
+  for (const { x, y } of plants.bushes) {
+    if (y < top - 5 || y > top + h + 18) continue;
+    const k = season(y);
+    for (let d = -10; d <= 10; d++) {
+      let m = Math.round(Math.sqrt(100 - d * d));
+      r(x + d, y - m, 1, m + 3, k % 4 === 0 ? "#687b9c" : "#32694d");
+      r(
+        x + d,
+        y - m - 2,
+        1,
+        m * 0.7 + 2,
+        k % 4 === 0 ? "#dde6f8" : k === 3 ? "#da8241" : "#699757",
+      );
+    }
+  }
   scenery(top);
   trail(top);
   for (let b of builds)
@@ -1071,6 +1095,7 @@ export function render(
   );
   w = Math.max(195, Math.ceil(innerWidth / scale));
   h = Math.ceil((innerHeight * w) / innerWidth);
+  if (extent() + 20 > radius) refresh();
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;

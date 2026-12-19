@@ -1450,3 +1450,19 @@ main:has(.shade) .panel {
       0 0 26px #ff9357;
   }
 }
+#chop:after {
+  left: calc(50% - 6px);
+}
+.gameDock .harvest {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 11px;
+  min-height: 30px;
+  font-size: clamp(10px, 3vw, 13px);
+}
+.harvest #wood {
+  color: #ffda84;
+  padding-right: 9px;
+  border-right: 1px solid #ffffff40;
+}

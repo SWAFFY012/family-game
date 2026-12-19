@@ -129,12 +129,12 @@ try {
     await shot(g, "chop");
     await click(g, "Chop");
     await g.getByText("Wood · 3").waitFor();
-    await click(g, "Cabin · 3");
+    await click(g, "Cabin · 3 wood");
     await g.mouse.click(196, 400);
     await g.locator("#place:disabled").waitFor();
     await shot(g, "blocked");
     for (let x = 55; x <= 350; x += 20) {
-      await g.mouse.click(x, 480);
+      await g.mouse.click(x, 515);
       await g.waitForTimeout(100);
       if (await g.locator("#place").isEnabled()) break;
     }
@@ -145,10 +145,10 @@ try {
     await g.locator("#chop:visible").waitFor();
     await click(g, "Chop");
     await g.getByText("Wood · 3").waitFor();
-    await click(g, "Campfire · 1");
+    await click(g, "Campfire · 1 wood");
     await click(g, "Cancel");
     await g.getByText("Wood · 3").waitFor();
-    await click(g, "Campfire · 1");
+    await click(g, "Campfire · 1 wood");
     await g.mouse.click(196, 400);
     await g.locator("#place:disabled").waitFor();
     await g.mouse.click(308, 295);
