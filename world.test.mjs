@@ -395,7 +395,7 @@ test("a distant field tap cannot accelerate the walkers", () => {
   for (let i = 1; i <= 20; i++) {
     const { x, y } = hero;
     world.render(600000 + i * 50, family, "map", [], "Clear");
-    assert.ok(Math.hypot(hero.x - x, hero.y - y) <= 2.06);
+    assert.ok(Math.hypot(hero.x - x, hero.y - y) <= 3.29);
   }
-  assert.ok(hero.y > 69);
+  assert.ok(hero.y > 87);
 });

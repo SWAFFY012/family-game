@@ -270,7 +270,7 @@ function person(
   c.save();
   c.translate(Math.round(x), Math.round(y));
   c.scale(s, s);
-  const f = walk ? Math.floor(t * (scared ? 7 : 6)) % 2 : 0;
+  const f = walk ? Math.floor(t * (scared ? 7 : 9.6)) % 2 : 0;
   const shade = "#30276044";
   r(-5, 0, 3, 2, shade);
   r(2, 0, 3, 2, shade);
@@ -1300,7 +1300,7 @@ function map(heroes: Hero[], done: number[], dt: number) {
             ? 78
             : arrive
               ? Math.max(41, Math.hypot(a.tx - a.x, a.ty - a.y) * 1.9)
-              : 36) *
+              : 57.6) *
           (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );
