@@ -106,7 +106,7 @@ test("every photo has a distinct position in the finale, including large albums"
 test("Chop follows the trunk during horizontal pan", () => {
   draw(0, 16000);
   world.point({ clientX: 52, clientY: 365 }, () => {});
-  for (let t = 16050; t < 18000; t += 50)
+  for (let t = 16050; t < 20000; t += 50)
     world.render(t, family, "map", [], "Clear");
   const spot = world.chopSpot();
   assert.ok(spot);
@@ -114,7 +114,7 @@ test("Chop follows the trunk during horizontal pan", () => {
   assert.equal(Math.round(world.chopSpot().left - spot.left), 56);
   world.chop(spot.id);
   assert.equal(world.logs(), 3);
-  world.render(18000, family, "map", [], "Clear");
+  world.render(20000, family, "map", [], "Clear");
   assert.equal(stumps, 0);
 });
 
@@ -133,7 +133,7 @@ test("walkers use every bridge in both directions", () => {
   const { trees, bushes } = forest(240);
   const map = terrain(240, trees, bushes, new Set(), []);
   for (const side of [-1, 1]) {
-    let a = { x: 48, y: side === 1 ? 10 : 1940 };
+    let a = { x: 48, y: side === 1 ? 50 : 1900 };
     const goal = { x: 48, y: 1950 - a.y };
     const path = map.route(a, goal);
     assert.equal(path.at(-1).y, goal.y);
@@ -206,7 +206,7 @@ test("breaking a snowman awards three shots once and frees its footprint", () =>
   draw(0, 20000);
   const p = world.position().figures[0];
   world.point({ clientX: (99 + p.x) * 2, clientY: (188 + p.y) * 2 }, () => {});
-  for (let now = 20050; now <= 22000; now += 50)
+  for (let now = 20050; now <= 25000; now += 50)
     world.render(now, family, "map", [], "Clear");
   const spot = world.snowSpot();
   assert.ok(spot);
@@ -228,13 +228,13 @@ test("map snowman returns after ten seconds, not before", () => {
   draw(0, 30000);
   const p = world.position().figures[0];
   world.point({ clientX: (99 + p.x) * 2, clientY: (188 + p.y) * 2 }, () => {});
-  for (let now = 30050; now <= 32000; now += 50)
+  for (let now = 30050; now <= 35000; now += 50)
     world.render(now, family, "map", [], "Clear");
   const count = world.position().figures.length;
   assert.equal(world.breakSnowman(), true);
-  world.render(41999, family, "map", [], "Clear");
+  world.render(44999, family, "map", [], "Clear");
   assert.equal(world.position().figures.length, count - 1);
-  world.render(42001, family, "map", [], "Clear");
+  world.render(45001, family, "map", [], "Clear");
   assert.equal(world.position().figures.length, count);
 });
 
@@ -254,7 +254,7 @@ test("collect from six snowmen and pay separately for an igloo and a snowman", (
   };
   for (const { x, y } of [...world.position().figures]) {
     clickAt(x, y - 10);
-    for (let i = 0; i < 120; i++)
+    for (let i = 0; i < 2200 && !world.snowSpot(); i++)
       world.render((now += 50), family, "map", [], "Clear");
     assert.ok(world.breakSnowman(), JSON.stringify({ x, y }));
   }
@@ -290,7 +290,7 @@ test("clicking another walker spends one snowball per selected thrower", () => {
     );
   };
   tap(world.position().figures[0]);
-  for (let j = 0; j < 65; j++) frame();
+  for (let j = 0; j < 100; j++) frame();
   assert.ok(world.breakSnowman());
   world.select([0]);
   tap(world.position().party[1]);
@@ -317,7 +317,7 @@ test("All throws at the tapped hero, who keeps out of the volley", () => {
     );
   };
   tap(world.position().figures[0]);
-  for (let j = 0; j < 65; j++) frame();
+  for (let j = 0; j < 100; j++) frame();
   assert.ok(world.breakSnowman());
   tap(world.position().party[0]);
   assert.equal(world.balls(), 1);
@@ -364,4 +364,38 @@ test("thunder scatters the party once and restores everyone's destination", () =
   for (let i = 0; i < 65; i++) tick();
   assert.deepEqual(positions(), start);
   assert.equal(strikes, 1);
+});
+
+test("every month board blocks the whole sprite and leaves the bridge exit open", async () => {
+  const { sign } = await import("./terrain.ts");
+  const map = terrain(180, [], [], new Set(), []);
+  for (let i = 0; i < 12; i++) {
+    const { x, y } = sign(i);
+    const from = { x: 0, y: y + 55 };
+    for (const dx of [-30, 0, 30]) {
+      const target = { x: x + dx, y: y - 18 };
+      assert.equal(map.clear(from, target), false);
+      const stop = map.route(from, target).at(-1);
+      assert.ok(
+        Math.abs(stop.x - x) > 39 || stop.y < y - 31 || stop.y > y + 22,
+      );
+    }
+    if (i % 3 === 2) {
+      const river = i * 175 - 58;
+      const path = map.route({ x: bridge(river), y: river }, from);
+      assert.deepEqual(path.at(-1), from);
+      assert.ok(path.every((p) => Math.abs(p.x) < 35));
+    }
+  }
+});
+test("a distant field tap cannot accelerate the walkers", () => {
+  draw(0, 600000);
+  const hero = world.position().party[0];
+  world.point({ clientX: 198, clientY: 790 }, () => assert.fail());
+  for (let i = 1; i <= 20; i++) {
+    const { x, y } = hero;
+    world.render(600000 + i * 50, family, "map", [], "Clear");
+    assert.ok(Math.hypot(hero.x - x, hero.y - y) <= 1.72);
+  }
+  assert.ok(hero.y > 60);
 });

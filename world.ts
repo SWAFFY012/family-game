@@ -1,5 +1,6 @@
 import {
   lamps,
+  sign,
   forest,
   terrain,
   bridge,
@@ -269,7 +270,7 @@ function person(
   c.save();
   c.translate(Math.round(x), Math.round(y));
   c.scale(s, s);
-  const f = walk ? Math.floor(t * 7) % 2 : 0;
+  const f = walk ? Math.floor(t * (scared ? 7 : 5)) % 2 : 0;
   const shade = "#30276044";
   r(-5, 0, 3, 2, shade);
   r(2, 0, 3, 2, shade);
@@ -565,7 +566,7 @@ let party: Point[] = [],
   wood = 0;
 let builds: { x: number; y: number; type: string }[] = [],
   cut = new Set<number>();
-const sign = (i: number) => ({ x: i % 2 ? 34 : -34, y: i * 175 });
+
 let selected: number[] = [],
   arrive: (() => void) | null = null;
 const offsets = [
@@ -822,6 +823,11 @@ export function reset(n: number, m: number) {
   builds = [];
   cut.clear();
   refresh();
+  for (const a of party) {
+    const spawn = land.route({ x: 0, y: m * 175 + 55 }, a).at(-1)!;
+    a.tx = a.x = spawn.x;
+    a.ty = a.y = spawn.y;
+  }
   arrive = null;
   focusTree = -1;
   cancel();
@@ -895,7 +901,7 @@ export function point(e: MouseEvent, open: (i: number) => void) {
     return;
   }
   for (let i = 0; i < 12; i++) {
-    if (Math.abs(x - sign(i).x) < 31 && Math.abs(y - i * 175 + 18) < 15) {
+    if (Math.abs(x - sign(i).x) < 31 && Math.abs(y - sign(i).y + 18) < 15) {
       open(i);
       return;
     }
@@ -1027,7 +1033,7 @@ function valid(x: number, y: number) {
     let v = i * 175,
       side = i % 2 ? -1 : 1;
     if (
-      overlaps(-side * 34, v - 10, 32, 14) ||
+      overlaps(sign(i).x, sign(i).y - 10, 32, 14) ||
       overlaps(side * 49, v - 3, 6, 7)
     )
       return false;
@@ -1292,7 +1298,9 @@ function map(heroes: Hero[], done: number[], dt: number) {
         (dt *
           (returning.has(a)
             ? 78
-            : Math.max(41, Math.hypot(a.tx - a.x, a.ty - a.y) * 1.9)) *
+            : arrive
+              ? Math.max(41, Math.hypot(a.tx - a.x, a.ty - a.y) * 1.9)
+              : 30) *
           (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );

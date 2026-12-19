@@ -3,6 +3,11 @@ export const lamps = Array.from({ length: 12 }, (_, i) => ({
   x: i % 2 ? -49 : 49,
   y: i * 175,
 }));
+// Leave a walkable strip between the bridge exit and the board.
+export const sign = (i: number) => ({
+  x: i % 2 ? 34 : -34,
+  y: i * 175 + (i % 3 === 2 ? 12 : 0),
+});
 export const rivers = [1, 4, 7, 10].map((i) => i * 175 + 117);
 export const bridge = (y: number) => 19 * Math.sin(y * 0.018);
 // Pick a new winter layout on reset, never on a camera or viewport change.
@@ -32,7 +37,7 @@ export function winterFigures(
           result.some((p) => overlaps(p, 42, 45, 45))
         )
           continue;
-        if (Math.abs(x) < 80 && Math.abs(y - Math.round(y / 175) * 175) < 36)
+        if (Math.abs(x) < 101 && Math.abs(y - Math.round(y / 175) * 175) < 36)
           continue;
         pool.push({ x, y });
       }
@@ -122,6 +127,11 @@ export function terrain(
   for (const y of rivers) {
     for (let x = -half * 4; x <= half * 4; x += 4)
       if (Math.abs(x - bridge(y)) > 13) block(x, y, 0, 24, 24);
+  }
+  for (let i = 0; i < 12; i++) {
+    const { x, y } = sign(i);
+    block(x, y, 42, 34, 25);
+    block(x, y, 14, 0, 34);
   }
   for (const p of lamps) block(p.x, p.y, 14, 49, 8);
   for (const p of figures) block(p.x, p.y, 18, 30, 15);
