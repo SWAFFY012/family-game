@@ -388,14 +388,28 @@ test("every month board blocks the whole sprite and leaves the bridge exit open"
     }
   }
 });
-test("a distant field tap cannot accelerate the walkers", () => {
-  draw(0, 600000);
-  const hero = world.position().party[0];
-  world.point({ clientX: 198, clientY: 790 }, () => assert.fail());
-  for (let i = 1; i <= 20; i++) {
-    const { x, y } = hero;
-    world.render(600000 + i * 50, family, "map", [], "Clear");
-    assert.ok(Math.hypot(hero.x - x, hero.y - y) <= 3.29);
+test("field taps keep the local pace, accelerate with distance and ease back near the destination", () => {
+  function firstStep(distance) {
+    draw(0, 600000);
+    const hero = world.position().party[0];
+    const y = hero.y;
+    world.point({ clientX: 198, clientY: 2 * (200 + y + distance) }, () =>
+      assert.fail(),
+    );
+    world.render(600050, family, "map", [], "Clear");
+    return Math.hypot(hero.x, hero.y - y);
   }
-  assert.ok(hero.y > 87);
+  const short = firstStep(35);
+  const medium = firstStep(100);
+  const far = firstStep(180);
+  assert.ok(short > 2.47 && short < 3.29);
+  assert.ok(short < medium && medium < far);
+  assert.ok(Math.abs(far / short - (180 * 3.9) / 57.6) < 0.001);
+  const hero = world.position().party[0];
+  for (let i = 2; i <= 50; i++) {
+    const y = hero.y;
+    world.render(600000 + i * 50, family, "map", [], "Clear");
+    if (hero.ty - y < 40) assert.ok(hero.y - y <= 3.29);
+  }
+  assert.equal(hero.y, 218);
 });

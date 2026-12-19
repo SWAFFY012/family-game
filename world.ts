@@ -1284,6 +1284,13 @@ function trail(top: number) {
   star(a.tx, a.ty, 3, gold);
   star(a.tx, a.ty, 1);
 }
+// Blend from a local walk to the original pace over one month of travel.
+function tapSpeed(distance: number) {
+  const progress = clamp((distance / 175 - 0.25) / 0.75);
+  const blend = progress * progress * (3 - 2 * progress);
+  return 57.6 + (distance * 3.9 - 57.6) * blend;
+}
+
 function map(heroes: Hero[], done: number[], dt: number) {
   if (rebuilding.size) restoreSnowmen();
   let max = 0;
@@ -1293,14 +1300,15 @@ function map(heroes: Hero[], done: number[], dt: number) {
     let dx = next.x - a.x,
       dy = next.y - a.y,
       d = Math.hypot(dx, dy),
+      remaining = Math.hypot(a.tx - a.x, a.ty - a.y),
       k = Math.min(
         1,
         (dt *
           (returning.has(a)
             ? 78
             : arrive
-              ? Math.max(41, Math.hypot(a.tx - a.x, a.ty - a.y) * 1.9)
-              : 57.6) *
+              ? Math.max(41, remaining * 1.9)
+              : tapSpeed(remaining)) *
           (1 + 0.14 * Math.sin(i * 9 + t * 2))) /
           (d || 1),
       );
